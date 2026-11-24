@@ -427,10 +427,91 @@ function bjStep() {
           .filter((r) => !r.classList.contains('wgroup') && !r.classList.contains('empty-row'));
         check('8.10 看板共 5 行（同为 920002 的重复添加被去重）', stockRows.length, 5);
         ok('8.11 无 JS 运行时错误', (w.__errs || []).length === 0, (w.__errs || []).join('|'));
-        done();
+        lotSideStep();
       }, 300);
     }, 400);
   }, 300);
+}
+
+/* ================= 9. 新建持仓只出建仓侧明细 ================= */
+function lotSideStep() {
+  section('9. 新建持仓只显示建仓侧明细（平仓侧留「录入」入口）');
+  const seed = JSON.stringify({
+    fees: Object.assign({}, F), settings: { auto: false, interval: 30 },
+    stocks: [], hist: [], lastBackupAt: ''
+  });
+  const dom = loadPage(seed);
+  const w = dom.window, d = w.document;
+  const rows = () => Array.from(d.querySelectorAll('tr.stock-row'));
+  const detailOf = (row) => row.nextElementSibling;
+  setTimeout(() => {
+    d.querySelector('#add-long').click();
+    setTimeout(() => {
+      const det1 = detailOf(rows()[0]);
+      check('9.1 新建多头只有 1 张明细表', det1.querySelectorAll('.lot-col').length, 1);
+      check('9.2 这张表是买入表', det1.querySelector('.lot-col').dataset.kind, 'buy');
+      /* 建仓侧自动给一行空白行（点「添加多头」= 已经买进了），平仓侧不给 */
+      check('9.3 买入表自动带 1 行空白记录',
+        det1.querySelectorAll('.lot-col[data-kind="buy"] tr.lot-row').length, 1);
+      ok('9.3b 这行是可填的空记录（有价格与股数输入框）',
+        !!det1.querySelector('.lot-col[data-kind="buy"] tr.lot-row input[data-k="price"]') &&
+        !!det1.querySelector('.lot-col[data-kind="buy"] tr.lot-row input[data-k="qty"]'));
+      ok('9.3c 空白行不带合计金额', /—/.test(det1.querySelector('.lot-amt').textContent),
+        det1.querySelector('.lot-amt').textContent);
+      const stub = det1.querySelector('.lot-stub');
+      ok('9.4 平仓侧只留「录入卖出明细」入口', !!stub && /录入卖出明细/.test(stub.textContent),
+        stub && stub.textContent.replace(/\s+/g, ' ').trim());
+      ok('9.5 入口有提示文案', !!stub && /平仓/.test(stub.textContent));
+      stub.querySelector('.add-lot').click();
+      setTimeout(() => {
+        const det1b = detailOf(rows()[0]);
+        check('9.6 点入口后出现卖出表', det1b.querySelectorAll('.lot-col').length, 2);
+        check('9.7 卖出表带 1 行空记录',
+          det1b.querySelectorAll('.lot-col[data-kind="sell"] tr.lot-row').length, 1);
+        ok('9.8 入口随之消失', !det1b.querySelector('.lot-stub'));
+
+        d.querySelector('#add-short').click();
+        setTimeout(() => {
+          const det2 = detailOf(rows()[1]);
+          check('9.9 新建空头只有 1 张表', det2.querySelectorAll('.lot-col').length, 1);
+          check('9.10 这张表是卖出表', det2.querySelector('.lot-col').dataset.kind, 'sell');
+          ok('9.11 空头的平仓侧入口是「录入买入明细」',
+            /录入买入明细/.test(det2.querySelector('.lot-stub').textContent));
+          /* 建仓侧那行直接填：10 元 × 1000 股 → 持仓 1000 股
+             注意：#add-short 会重建整个 tbody，旧节点已失效，必须重新查 */
+          const det1c = detailOf(rows()[0]);
+          const buyIn = det1c.querySelector('.lot-col[data-kind="buy"] tr.lot-row input[data-k="price"]');
+          const qtyIn = det1c.querySelector('.lot-col[data-kind="buy"] tr.lot-row input[data-k="qty"]');
+          buyIn.value = '10'; buyIn.dispatchEvent(new w.Event('input', { bubbles: true }));
+          qtyIn.value = '1000'; qtyIn.dispatchEvent(new w.Event('input', { bubbles: true }));
+          setTimeout(() => {
+            check('9.12 建仓行照常计入持仓',
+              money2num(rows()[0].querySelector('.hold').textContent), 1000);
+            lotSideStep2();
+          }, 300);
+        }, 350);
+      }, 350);
+    }, 350);
+  }, 300);
+}
+
+/* 旧数据（两边都有记录）仍应显示两张表、不出现入口 */
+function lotSideStep2() {
+  const st = Object.assign(mk('long', [[10.00, 1000]], [[11.00, 400]]), { code: '600519', expanded: true });
+  const seed = JSON.stringify({
+    fees: Object.assign({}, F), settings: { auto: false, interval: 30 },
+    stocks: [st], hist: [], lastBackupAt: ''
+  });
+  const dom = loadPage(seed);
+  const w = dom.window, d = w.document;
+  setTimeout(() => {
+    const det = d.querySelector('tr.detail-row');
+    check('9.13 已有双边记录时两张表都在', det.querySelectorAll('.lot-col').length, 2);
+    ok('9.14 不显示「录入」入口', !det.querySelector('.lot-stub'));
+    check('9.15 两边行数正确', det.querySelectorAll('tr.lot-row').length, 2);
+    ok('9.16 无 JS 运行时错误', (w.__errs || []).length === 0, (w.__errs || []).join('|'));
+    done();
+  }, 350);
 }
 
 function done() {

@@ -1200,13 +1200,29 @@
     return bits.join('　·　');
   }
 
+  /* 平仓侧还没有任何记录时，不渲染一整张空表，只留一个录入入口。
+     建仓时你手上还没有可卖（或可买回）的量，那张空表只是噪音；
+     等真正要平仓/减仓时点这个按钮，表才出现。 */
+  function lotStubHtml(s, kind) {
+    var isBuy = kind === "buy";
+    return '<div class="lot-stub" data-kind="' + kind + '">' +
+      '<button class="btn sm add-lot" data-kind="' + kind + '">＋ ' +
+        (isBuy ? "录入买入明细" : "录入卖出明细") + '</button>' +
+      '<span class="hint">' + (isBuy ? "空头平仓 / 减仓时再填" : "平仓 / 减仓时再填") + '</span>' +
+    '</div>';
+  }
+
   function detailHtml(s) {
     // 建仓在左、平仓在右：多头先买后卖，空头先卖后买。
     var order = isShort(s) ? ["sell", "buy"] : ["buy", "sell"];
+    var opening = order[0], closing = order[1];
+    var closingLots = closing === "buy" ? s.buys : s.sells;
     return '<tr class="detail-row" data-for="' + s.id + '"><td colspan="8"><div class="detail">' +
       planBoxHtml(s) +
       '<p class="timeline-note"></p>' +
-      '<div class="lots">' + order.map(function (k) { return lotTableHtml(s, k); }).join("") + '</div>' +
+      '<div class="lots">' + lotTableHtml(s, opening) +
+        (closingLots.length ? lotTableHtml(s, closing) : lotStubHtml(s, closing)) +
+      '</div>' +
       '<div class="lot-note"></div>' +
     '</div></td></tr>';
   }
@@ -2001,22 +2017,28 @@
       var d = tbody.querySelector('tr.detail-row[data-for="' + stockId + '"]');
       if (d) {
         var col = d.querySelector('.lot-col[data-kind="' + kind + '"]');
-        var rows = col.querySelectorAll("tr.lot-row");
-        var last = rows[rows.length - 1];
-        if (last) last.querySelector('[data-k="price"]').focus();
+        if (col) {
+          var rows = col.querySelectorAll("tr.lot-row");
+          var last = rows[rows.length - 1];
+          if (last) last.querySelector('[data-k="price"]').focus();
+        }
       }
     }
   }
 
   function addStock(opt) {
     opt = opt || {};
+    var short = opt.dir === "short";
     var at = nowTradeTime();
+    /* 建仓侧自动给一行空白记录（你点「添加多头」就是已经买进了，直接填价格与股数）；
+       平仓侧留空 —— 这时候还没平仓，那张空表只是噪音，界面上显示成「录入…明细」的入口。 */
+    var firstLot = [{ id: uid("l"), price: "", qty: "", at: at, order: 1 }];
     var s = {
       id: uid("s"), name: opt.name || "", code: opt.code || "", cur: opt.cur || "",
-      dir: opt.dir === "short" ? "short" : "long",
+      dir: short ? "short" : "long",
       expanded: opt.expanded !== false,
-      buys: [{ id: uid("l"), price: "", qty: "", at: at, order: opt.dir === "short" ? 2 : 1 }],
-      sells: [{ id: uid("l"), price: "", qty: "", at: at, order: opt.dir === "short" ? 1 : 2 }],
+      buys: short ? [] : firstLot.slice(),
+      sells: short ? firstLot.slice() : [],
       plan: Object.assign({}, DEF_PLAN)
     };
     state.stocks.push(s);

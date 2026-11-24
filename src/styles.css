@@ -233,6 +233,12 @@
   .detail{padding:14px 16px 16px;}
   .lots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
   .lot-col{min-width:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  /* 平仓侧还没有记录时的「录入」入口：一条虚线提示，不占一整张空表 */
+  .lot-stub{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 12px;border:1px dashed var(--line-strong);border-radius:10px;background:transparent;
+  }
+  .lot-stub .hint{margin:0;}
   .lot-col.opening{border-color:#ddd0ff;}
   .lot-col.closing{border-color:#c9daff;}
   .lot-head{
