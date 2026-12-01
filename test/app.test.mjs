@@ -354,8 +354,8 @@ function boardStep() {
 
 /* ================= 8. 北交所代码识别与 K 线支持判定 ================= */
 /* 腾讯行情的桩：字段 [1]名称 [3]现价 [4]昨收 [30]时间 [32]涨跌幅 */
-function txLine(code, price, pct) {
-  const f = ['62', 'TESTNAME', code.replace(/^[a-z]+/, ''), String(price), String(price)];
+function txLine(code, price, pct, name) {
+  const f = ['62', name || 'TESTNAME', code.replace(/^[a-z]+/, ''), String(price), String(price)];
   while (f.length < 30) f.push('0');
   f.push('20261012150000', '0', String(pct));
   return 'v_' + code + '="' + f.join('~') + '";';
@@ -510,8 +510,181 @@ function lotSideStep2() {
     ok('9.14 不显示「录入」入口', !det.querySelector('.lot-stub'));
     check('9.15 两边行数正确', det.querySelectorAll('tr.lot-row').length, 2);
     ok('9.16 无 JS 运行时错误', (w.__errs || []).length === 0, (w.__errs || []).join('|'));
-    done();
+    alertNetStep();
   }, 350);
+}
+
+/* ================= 10. 盈亏提醒盯「总盈亏（净）」列合计 ================= */
+/* 零费率，方便把期望值算成整数 */
+const ZERO_FEES = { commBuy: 0, commSell: 0, stamp: 0, transfer: 0, minComm: 0 };
+function alertSeed(opt) {
+  /* 默认：买 1000@10、卖 300@12 → 持仓内已实现 600，剩 700 股 */
+  return JSON.stringify({
+    fees: ZERO_FEES,
+    settings: Object.assign({ auto: false, interval: 30 },
+      { alert: { on: opt.on !== false, profit: opt.profit || 0, loss: opt.loss || 0, plan: false } }),
+    stocks: [Object.assign(mk('long', [[10, 1000]], [[12, 300]]), { cur: opt.cur || '' })],
+    hist: opt.hist || [],
+    lastBackupAt: ''
+  });
+}
+const ARCH_5000 = [{ id: 'h1', date: '2026-11-20', name: '已存档甲', dir: 'long', buy: '10', sell: '12',
+  qty: '1000', net: 5000, fees: 0, cost: 10000, rate: 0.5 }];
+
+function alertNetStep() {
+  section('10. 盈亏提醒盯「总盈亏（净）」列合计（含持仓内已实现，不含已存档）');
+  /* 持仓：买 1000@10、卖 300@12、现价 12、零费率
+     → 持仓内已实现 = 300×(12−10) = 600；剩 700 股浮动 = 700×12 − 7000 = 1400；合计 2000 */
+  const dom = loadPage(alertSeed({ cur: '12', profit: 1500, loss: 3000, hist: ARCH_5000 }));
+  const w = dom.window, d = w.document;
+  setTimeout(() => {
+    const mask = d.querySelector('#alertMask');
+    ok('10.1 净额（2000）越过 1500 线 → 弹窗', mask.classList.contains('on'), '弹窗未出现');
+    check('10.2 弹窗大数字 = 2000', money2num(d.querySelector('#alertValue').textContent), 2000);
+    ok('10.3 弹窗明细写「已实现（持仓内）」',
+      /已实现（持仓内）/.test(d.querySelector('#alertDetail').textContent),
+      d.querySelector('#alertDetail').textContent.slice(0, 80));
+    ok('10.4 弹窗明细不再单列已存档', !/已存档/.test(d.querySelector('#alertDetail').textContent));
+    const status = d.querySelector('#al-status').textContent;
+    ok('10.5 状态行写「总盈亏（净）」且数字为 2000', /总盈亏（净）/.test(status) && /2,000/.test(status),
+      status.slice(0, 60));
+    ok('10.6 与合计行「总盈亏（净）」一致（不含已存档的 5000）',
+      /2,000/.test(d.querySelector('#t-total').textContent) &&
+      !/7,000/.test(d.querySelector('#t-total').textContent),
+      d.querySelector('#t-total').textContent);
+
+    /* 已存档的 5000 不该计入：同样数据把线设成 6000 就不能触发（旧错误口径 7000 会触发） */
+    const dom2 = loadPage(alertSeed({ cur: '12', profit: 6000, loss: 3000, hist: ARCH_5000 }));
+    const d2 = dom2.window.document;
+    setTimeout(() => {
+      ok('10.7 已存档不计入 → 6000 线不触发', !d2.querySelector('#alertMask').classList.contains('on'));
+      ok('10.8 状态行显示未触发', /未触发/.test(d2.querySelector('#al-status').textContent));
+      /* 亏损方向：现价 8 → 浮动 700×8 − 7000 = −1400，加已实现 600 → 合计 −800，越 −500 线 */
+      const dom3 = loadPage(alertSeed({ cur: '8', profit: 1500, loss: 500, hist: [] }));
+      const w3 = dom3.window, d3 = w3.document;
+      setTimeout(() => {
+        ok('10.9 净亏损 −800 越 −500 线 → 弹窗',
+          d3.querySelector('#alertMask').classList.contains('on'));
+        check('10.10 弹窗大数字 = −800', money2num(d3.querySelector('#alertValue').textContent), -800);
+        ok('10.11 条件文案写「亏损线」', /亏损线/.test(d3.querySelector('#alertCond').textContent),
+          d3.querySelector('#alertCond').textContent);
+        /* 测试提醒按钮：不改变状态，只弹窗 */
+        d2.querySelector('#al-test').click();
+        setTimeout(() => {
+          ok('10.12 「测试提醒」也会弹窗并标注测试',
+            d2.querySelector('#alertMask').classList.contains('on') &&
+            /测试/.test(d2.querySelector('#alertTitle').textContent),
+            d2.querySelector('#alertTitle').textContent);
+          ok('10.13 无 JS 运行时错误',
+            (w.__errs || []).length === 0 && (d2.defaultView.__errs || []).length === 0 &&
+            (w3.__errs || []).length === 0,
+            (w.__errs || []).concat(d2.defaultView.__errs || []).concat(w3.__errs || []).join('|'));
+          pairStep();
+        }, 320);
+      }, 320);
+    }, 320);
+  }, 320);
+}
+
+/* ================= 11. 两股涨跌差（侧栏小看板） ================= */
+function pairStep() {
+  section('11. 两股涨跌差：A − B 的当日涨跌幅差额');
+  const seed = JSON.stringify({
+    fees: ZERO_FEES, settings: { auto: false, interval: 30 },
+    stocks: [], hist: [], lastBackupAt: '', pair: { a: '', b: '' }
+  });
+  /* 桩：600519 → +3.5%（AAA），000001 → −1.2%（BBB），其余 +1%
+     注意：桩文本会被页面按 GBK 解码，名字只能用 ASCII（见 loadPage 注释） */
+  const dom = loadPage(seed, {
+    fetch: (url) => {
+      const m = url.match(/qt\.gtimg\.cn\/q=([^&]+)/);
+      if (!m) return null;
+      if (/hf_/.test(m[1])) return null;
+      return m[1].split(',').map((c) => {
+        const pct = /600519/.test(c) ? 3.5 : (/000001/.test(c) ? -1.2 : 1);
+        return txLine(c, 10, pct, /600519/.test(c) ? 'AAA' : 'BBB');
+      }).join('');
+    }
+  });
+  const w = dom.window, d = w.document;
+  const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true }));
+  setTimeout(() => {
+    ok('11.1 面板存在且初始显示 —', !!d.querySelector('#pairDiff') &&
+      /—/.test(d.querySelector('#pairDiff').textContent));
+    const a = d.querySelector('#pair-a');
+    a.value = '600519';
+    fire(a, 'change');
+    setTimeout(() => {
+      ok('11.2 填完 A 自动取价（请求里是 sh600519）',
+        (w.__fetches || []).some((u) => /q=.*sh600519/.test(u)) &&
+        !(w.__fetches || []).some((u) => /sh000001/.test(u)),
+        (w.__fetches || []).join(' | ').slice(0, 90));
+      ok('11.3 名字自动替换掉 A、涨跌幅单独一行',
+        d.querySelector('#pair-a-name').textContent.trim() === 'AAA' &&
+        /\+3\.50%/.test(d.querySelector('#pair-a-pct').textContent),
+        d.querySelector('#pair-a-name').textContent + ' | ' + d.querySelector('#pair-a-pct').textContent);
+      ok('11.4 只有一只时不计算差额', /—/.test(d.querySelector('#pairDiff').textContent));
+      const b = d.querySelector('#pair-b');
+      b.value = '000001';
+      fire(b, 'change');
+      setTimeout(() => {
+        const diffEl = d.querySelector('#pairDiff');
+        check('11.5 差额 = 3.50 − (−1.20) = 4.70',
+          Math.round(money2num(diffEl.querySelector('.dv').textContent) * 100) / 100, 4.7);
+        ok('11.6 差额为正时用红（涨）色', /up/.test(diffEl.querySelector('.dv').className),
+          diffEl.querySelector('.dv').className);
+        ok('11.7 B 显示为负且用绿色',
+          /-1\.20%/.test(d.querySelector('#pair-b-pct').textContent) &&
+          /down/.test(d.querySelector('#pair-b-pct').className),
+          d.querySelector('#pair-b-pct').textContent + ' | ' + d.querySelector('#pair-b-pct').className);
+        ok('11.7b 差额标签用两个股票名（不是代码）',
+          /AAA/.test(diffEl.querySelector('.dl').textContent) &&
+          /BBB/.test(diffEl.querySelector('.dl').textContent),
+          diffEl.querySelector('.dl').textContent);
+        /* 持久化：两个代码都写进 localStorage（会随备份 JSON 一起导出） */
+        const saved = JSON.parse(w.localStorage.getItem(KEY) || '{}');
+        ok('11.8 两个代码已持久化', saved.pair && saved.pair.a === '600519' && saved.pair.b === '000001',
+          JSON.stringify(saved.pair));
+        pairStep2();
+      }, 350);
+    }, 350);
+  }, 300);
+}
+
+/* 只有 A 或代码无效时的表现 + 差额符号 */
+function pairStep2() {
+  const seed = JSON.stringify({
+    fees: ZERO_FEES, settings: { auto: false, interval: 30 },
+    stocks: [], hist: [], lastBackupAt: '', pair: { a: '600519', b: '' }
+  });
+  const dom = loadPage(seed, {
+    fetch: (url) => {
+      const m = url.match(/qt\.gtimg\.cn\/q=([^&]+)/);
+      if (!m) return null;
+      if (/hf_/.test(m[1])) return null;
+      return m[1].split(',').map((c) => txLine(c, 10, /600519/.test(c) ? -2.5 : 4)).join('');
+    }
+  });
+  const w = dom.window, d = w.document;
+  setTimeout(() => {
+    ok('11.9 打开页面时回填了已保存的代码', d.querySelector('#pair-a').value === '600519',
+      d.querySelector('#pair-a').value);
+    ok('11.10 只填一只时差额仍是 —', /—/.test(d.querySelector('#pairDiff').textContent));
+    /* 反向：A 跌 2.5%、B 涨 4% → 差额 −6.5%，应为绿色 */
+    const b = d.querySelector('#pair-b');
+    b.value = '000001';
+    b.dispatchEvent(new w.Event('change', { bubbles: true }));
+    setTimeout(() => {
+      const dv = d.querySelector('#pairDiff .dv');
+      check('11.11 差额为负时数值正确（−6.50）',
+        Math.round(money2num(dv.textContent) * 100) / 100, -6.5);
+      ok('11.12 差额为负时用绿色', /down/.test(dv.className), dv.className);
+      ok('11.13 无 JS 运行时错误',
+        (w.__errs || []).length === 0 && (dom.window.__errs || []).length === 0,
+        (w.__errs || []).join('|'));
+      done();
+    }, 350);
+  }, 400);
 }
 
 function done() {

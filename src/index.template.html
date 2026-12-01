@@ -90,8 +90,8 @@
   <div class="feebar alertbar">
     <div class="ft">盈亏提醒</div>
     <label class="fg"><input type="checkbox" id="al-on"> 启用</label>
-    <label class="fg">总浮盈达到 <input id="al-profit" type="number" step="100" min="0" placeholder="不限"><span class="u">元</span></label>
-    <label class="fg">总浮亏达到 <input id="al-loss" type="number" step="100" min="0" placeholder="不限"><span class="u">元</span></label>
+      <label class="fg">总盈亏（净）达到 <input id="al-profit" type="number" step="100" min="0" placeholder="不限"><span class="u">元</span></label>
+      <label class="fg">总亏损达到 <input id="al-loss" type="number" step="100" min="0" placeholder="不限"><span class="u">元</span></label>
     <button class="btn sm" id="al-test">测试提醒</button>
     <span class="tip" id="al-status">—</span>
     <span class="plansep"></span>
@@ -297,13 +297,15 @@
     </ul>
     也就是说：<span class="warnc">把一笔交易存档后，它的已实现盈亏不会消失，仍然计入顶部「总收益」</span>，只是从持仓表移到了下方记录面板。下方「已完成交易记录」面板里的统计是<b>只针对已存档部分</b>的口径（所以它和顶部卡片的数字本来就不应该相等，两者的差额就是持仓表当前的部分）。
     <br>
-    <b>盈亏提醒：</b>勾选「启用」，再填提醒线即可——<b>盯的是「总浮动盈亏」（持仓表口径，不含已存档）</b>：
+    <b>盈亏提醒：</b>勾选「启用」，再填提醒线即可——<b>盯的是持仓明细表最后一列「总盈亏（净）」的合计</b>（＝持仓浮动 ＋ 持仓内已实现，<b>不含已存档部分</b>）：
     <ul>
-      <li>「总浮盈达到 X 元」= 总浮动盈利 ≥ +X 时提醒（止盈提醒）；「总浮亏达到 X 元」= 总浮动亏损 ≤ −X 时提醒（止损提醒）</li>
+      <li>「总盈亏（净）达到 X 元」= 这个合计 ≥ +X 时提醒（止盈提醒）；「总亏损达到 X 元」= 合计 ≤ −X 时提醒（止损提醒）</li>
+      <li>为什么用净额：分批卖出时浮动会下降、已实现会上升，<b>两者相加才是这一批头寸真实的成绩</b>；只盯浮动的话每卖一次数字就"跳水"，提醒线会失真</li>
+      <li><b>整支存档后就不再计入</b>：存档把这只股票移进「已完成交易记录」，它也就不再属于"当前持仓"，自然退出提醒范围</li>
       <li>两条线都是填<b>正数幅度</b>，0 或留空表示该方向不提醒；<b>只填一边也行</b>（只要止盈提醒，或只要止损提醒）</li>
       <li><b>什么时候检查</b>：每次点「⟳ 刷新现价」取到新价之后；打开页面时（若没开自动刷新）；手工改完表格里的「当前价 / 单价 / 股数」之后。开了自动刷新就跟着定时检查</li>
-      <li><b>不会反复弹</b>：越过提醒线只弹一次，之后即使还在线上也不再弹；要等浮动盈亏回到线内（留 1% 回差，避免在线上抖动）后重新越线才会再提醒</li>
-      <li>右侧状态文字实时显示「当前总浮动 / 提醒线 / 是否已越过」，另有<b>「测试提醒」</b>按钮可以先看看弹窗长什么样（不会改变提醒状态）</li>
+      <li><b>不会反复弹</b>：越过提醒线只弹一次，之后即使还在线上也不再弹；要等这个合计回到线内（留 1% 回差，避免在线上抖动）后重新越线才会再提醒</li>
+      <li>右侧状态文字实时显示「当前总盈亏（净） / 提醒线 / 是否已越过」，另有<b>「测试提醒」</b>按钮可以先看看弹窗长什么样（不会改变提醒状态）</li>
       <li>若还有持仓没填当前价，弹窗里会说明「浮动盈亏不完整」，避免把不完整的数字当成全部</li>
     </ul>
     <b>怎么做空（融券卖出）：</b>点「＋ 添加空头（卖空）」，或把已有行的方向标记从「多」切成「空」。做空时两张明细表角色对调：
@@ -520,6 +522,25 @@
       <div class="comm-note" id="commNote">尚未刷新</div>
       <div class="comm-rows" id="commRows"></div>
       <div class="comm-foot">数据来源：腾讯财经公开接口（qt.gtimg.cn）<br>免费接口，不保证实时性与准确性，仅供参考</div>
+    </div>
+
+    <!-- 两股涨跌差：选两只股票，实时比较当日涨跌幅的差额 -->
+    <div class="comm pair">
+      <div class="comm-head">
+        <div class="ct">两股涨跌差</div>
+        <button class="ico" id="pairRefresh" title="只刷新这两只（上方「刷新现价」也会一起刷）">⟳</button>
+      </div>
+      <div class="comm-note" id="pairNote">填两个代码，比较当日涨跌幅</div>
+      <div class="pair-box">
+        <div class="pr-i"><span class="pn" id="pair-a-name">A</span>
+          <input class="f prc" id="pair-a" type="text" placeholder="代码"></div>
+        <div class="pr-pct hint" id="pair-a-pct">填代码后自动取价</div>
+        <div class="pr-i"><span class="pn" id="pair-b-name">B</span>
+          <input class="f prc" id="pair-b" type="text" placeholder="代码"></div>
+        <div class="pr-pct hint" id="pair-b-pct">填代码后自动取价</div>
+      </div>
+      <div class="pr-diff" id="pairDiff"><span class="dl">A − B</span><span class="dv flat">—</span></div>
+      <div class="comm-foot">涨跌差 = A 当日涨跌幅 − B 当日涨跌幅<br>正数= A 更强，负数= B 更强；仅供参考</div>
     </div>
   </aside>
   </div><!-- /body-row -->

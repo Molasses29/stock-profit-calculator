@@ -615,10 +615,44 @@
     font-size:10.5px;color:#b3bcc9;line-height:1.6;
   }
 
+  /* ---------- 两股涨跌差（挂在商品下面） ---------- */
+  .comm + .comm{margin-top:12px;}
+  .pair .pair-box{padding:8px 13px 2px;}
+  .pair .pr-i{display:flex;align-items:center;gap:8px;}
+  /* 名字占满左右两侧剩下的空间：填了代码就自动变成股票名 */
+  .pair .pn{
+    flex:1 1 auto;min-width:0;
+    font-size:13.5px;font-weight:600;color:#2f3646;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pair .prc{
+    flex:0 0 auto;width:88px;text-align:right;
+    padding:4px 7px;font-size:12px;
+  }
+  /* 涨跌幅单独一行靠右，字号比名字略小 */
+  .pair .pr-pct{
+    padding:2px 2px 7px;text-align:right;
+    font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.5;
+  }
+  .pair .pr-diff{
+    margin:0 13px 10px;padding-top:8px;border-top:1px dashed var(--line);
+  }
+  /* 差额标签用股票名，名字可能较长：单独一行 + 省略号，数字另起一行靠右 */
+  .pair .pr-diff .dl{
+    display:block;font-size:11.5px;color:#8a94a6;line-height:1.5;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pair .pr-diff .dv{
+    display:block;text-align:right;
+    font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.2px;
+  }
+
   /* 窄屏：主栏会被挤到 940px 以下（表格会重新出现横向滚动条），
      此时商品栏改为顶部一条横向排列，主栏拿回全部宽度 */
   @media (max-width:1160px){
-    .col-side{flex:1 1 100%;order:-1;position:static;}
+    .col-side{flex:1 1 100%;order:-1;position:static;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;}
+    .col-side > .comm{flex:1 1 320px;}
+    .comm + .comm{margin-top:0;}
     .comm-rows{display:flex;flex-wrap:wrap;padding:4px 6px 6px;}
     .comm-row{flex:1 1 160px;padding:8px 7px;}
     .comm-row + .comm-row{border-top:0;border-left:1px solid #f2f5f9;}
@@ -674,7 +708,7 @@
   .ico.done{color:#0f6e56;}
   .ico.done:hover{background:#e7f6f1;}
 </style>
-  <!-- build: 2026-11-24 18:49:18 UTC+8 · 7c1cae1d -->
+  <!-- build: 2026-12-01 14:52:05 UTC+8 · 70dcd8da -->
 </head>
 <body>
 <div class="wrap">
@@ -758,8 +792,8 @@
   <div class="feebar alertbar">
     <div class="ft">盈亏提醒</div>
     <label class="fg"><input type="checkbox" id="al-on"> 启用</label>
-    <label class="fg">总浮盈达到 <input id="al-profit" type="number" step="100" min="0" placeholder="不限"><span class="u">元</span></label>
-    <label class="fg">总浮亏达到 <input id="al-loss" type="number" step="100" min="0" placeholder="不限"><span class="u">元</span></label>
+      <label class="fg">总盈亏（净）达到 <input id="al-profit" type="number" step="100" min="0" placeholder="不限"><span class="u">元</span></label>
+      <label class="fg">总亏损达到 <input id="al-loss" type="number" step="100" min="0" placeholder="不限"><span class="u">元</span></label>
     <button class="btn sm" id="al-test">测试提醒</button>
     <span class="tip" id="al-status">—</span>
     <span class="plansep"></span>
@@ -965,13 +999,15 @@
     </ul>
     也就是说：<span class="warnc">把一笔交易存档后，它的已实现盈亏不会消失，仍然计入顶部「总收益」</span>，只是从持仓表移到了下方记录面板。下方「已完成交易记录」面板里的统计是<b>只针对已存档部分</b>的口径（所以它和顶部卡片的数字本来就不应该相等，两者的差额就是持仓表当前的部分）。
     <br>
-    <b>盈亏提醒：</b>勾选「启用」，再填提醒线即可——<b>盯的是「总浮动盈亏」（持仓表口径，不含已存档）</b>：
+    <b>盈亏提醒：</b>勾选「启用」，再填提醒线即可——<b>盯的是持仓明细表最后一列「总盈亏（净）」的合计</b>（＝持仓浮动 ＋ 持仓内已实现，<b>不含已存档部分</b>）：
     <ul>
-      <li>「总浮盈达到 X 元」= 总浮动盈利 ≥ +X 时提醒（止盈提醒）；「总浮亏达到 X 元」= 总浮动亏损 ≤ −X 时提醒（止损提醒）</li>
+      <li>「总盈亏（净）达到 X 元」= 这个合计 ≥ +X 时提醒（止盈提醒）；「总亏损达到 X 元」= 合计 ≤ −X 时提醒（止损提醒）</li>
+      <li>为什么用净额：分批卖出时浮动会下降、已实现会上升，<b>两者相加才是这一批头寸真实的成绩</b>；只盯浮动的话每卖一次数字就"跳水"，提醒线会失真</li>
+      <li><b>整支存档后就不再计入</b>：存档把这只股票移进「已完成交易记录」，它也就不再属于"当前持仓"，自然退出提醒范围</li>
       <li>两条线都是填<b>正数幅度</b>，0 或留空表示该方向不提醒；<b>只填一边也行</b>（只要止盈提醒，或只要止损提醒）</li>
       <li><b>什么时候检查</b>：每次点「⟳ 刷新现价」取到新价之后；打开页面时（若没开自动刷新）；手工改完表格里的「当前价 / 单价 / 股数」之后。开了自动刷新就跟着定时检查</li>
-      <li><b>不会反复弹</b>：越过提醒线只弹一次，之后即使还在线上也不再弹；要等浮动盈亏回到线内（留 1% 回差，避免在线上抖动）后重新越线才会再提醒</li>
-      <li>右侧状态文字实时显示「当前总浮动 / 提醒线 / 是否已越过」，另有<b>「测试提醒」</b>按钮可以先看看弹窗长什么样（不会改变提醒状态）</li>
+      <li><b>不会反复弹</b>：越过提醒线只弹一次，之后即使还在线上也不再弹；要等这个合计回到线内（留 1% 回差，避免在线上抖动）后重新越线才会再提醒</li>
+      <li>右侧状态文字实时显示「当前总盈亏（净） / 提醒线 / 是否已越过」，另有<b>「测试提醒」</b>按钮可以先看看弹窗长什么样（不会改变提醒状态）</li>
       <li>若还有持仓没填当前价，弹窗里会说明「浮动盈亏不完整」，避免把不完整的数字当成全部</li>
     </ul>
     <b>怎么做空（融券卖出）：</b>点「＋ 添加空头（卖空）」，或把已有行的方向标记从「多」切成「空」。做空时两张明细表角色对调：
@@ -1189,6 +1225,25 @@
       <div class="comm-rows" id="commRows"></div>
       <div class="comm-foot">数据来源：腾讯财经公开接口（qt.gtimg.cn）<br>免费接口，不保证实时性与准确性，仅供参考</div>
     </div>
+
+    <!-- 两股涨跌差：选两只股票，实时比较当日涨跌幅的差额 -->
+    <div class="comm pair">
+      <div class="comm-head">
+        <div class="ct">两股涨跌差</div>
+        <button class="ico" id="pairRefresh" title="只刷新这两只（上方「刷新现价」也会一起刷）">⟳</button>
+      </div>
+      <div class="comm-note" id="pairNote">填两个代码，比较当日涨跌幅</div>
+      <div class="pair-box">
+        <div class="pr-i"><span class="pn" id="pair-a-name">A</span>
+          <input class="f prc" id="pair-a" type="text" placeholder="代码"></div>
+        <div class="pr-pct hint" id="pair-a-pct">填代码后自动取价</div>
+        <div class="pr-i"><span class="pn" id="pair-b-name">B</span>
+          <input class="f prc" id="pair-b" type="text" placeholder="代码"></div>
+        <div class="pr-pct hint" id="pair-b-pct">填代码后自动取价</div>
+      </div>
+      <div class="pr-diff" id="pairDiff"><span class="dl">A − B</span><span class="dv flat">—</span></div>
+      <div class="comm-foot">涨跌差 = A 当日涨跌幅 − B 当日涨跌幅<br>正数= A 更强，负数= B 更强；仅供参考</div>
+    </div>
   </aside>
   </div><!-- /body-row -->
 
@@ -1244,6 +1299,8 @@
   var state = { fees: Object.assign({}, DEF_FEES), settings: Object.assign({}, DEF_SETTINGS),
                 stocks: [], hist: [], recovery: [], lastBackupAt: "", comm: { updatedAt: "", q: {} },
                 watch: [],
+                /* 两股涨跌差：只存两个代码（用户配置，进备份 JSON） */
+                pair: { a: "", b: "" },
                 /* K线缓存（行情快照，同 state.comm，故意不进备份 JSON） */
                 kline: { updatedAt: "", d: {} },
                 /* 提醒的「已触发」闩锁：触发过一次就不再重复弹窗，回到线内才重新武装。
@@ -1640,6 +1697,107 @@
 
   /* 看板里要显示的股票 = 持仓表 + 观察池（持仓的排前面）
      观察池里带 closed 标记的，是「已平仓但想继续盯」的股票（存档时自动留下）。 */
+  /* ================= 两股涨跌差（侧栏小看板） =================
+     选两只股票，实时比较「当日涨跌幅」的差额（A − B）。
+     代码复用 toQuoteCode，所以 A股/北交所/港股/美股/ETF 都能放。
+     只存代码，行情复用 quotes 缓存（与持仓共用同一次刷新）。 */
+  function normalizePair(o) {
+    o = (o && typeof o === "object" && !Array.isArray(o)) ? o : {};
+    return { a: String(o.a || "").trim().slice(0, 24), b: String(o.b || "").trim().slice(0, 24) };
+  }
+  function pairCodes() {
+    var out = [];
+    [state.pair.a, state.pair.b].forEach(function (raw) {
+      var c = toQuoteCode(raw);
+      if (c && out.indexOf(c) < 0) out.push(c);
+    });
+    return out;
+  }
+  /* 某一侧的当日涨跌幅（%）；取不到就是 NaN */
+  function pairPct(side) {
+    var c = toQuoteCode(state.pair[side]);
+    if (!c) return { code: "", name: "", pct: NaN };
+    var q = quotes[qKey(c)];
+    if (!q) return { code: c, name: "", pct: NaN };
+    return { code: c, name: q.name || "", pct: isFinite(q.pct) ? q.pct : NaN };
+  }
+  /* 把 state.pair 回填到输入框（首次加载 / 导入备份后） */
+  function paintPairInputs() {
+    var a = $("#pair-a"), b = $("#pair-b");
+    if (a) a.value = state.pair.a || "";
+    if (b) b.value = state.pair.b || "";
+    renderPair();
+  }
+  function renderPair() {
+    var A = pairPct("a"), B = pairPct("b");
+    /* 代码行：左边是股票名（填了代码就自动变成名字），右边是代码输入框；
+       涨跌幅单独一行靠右，省得挤在一起看不清。 */
+    [["a", A], ["b", B]].forEach(function (it) {
+      var side = it[0], x = it[1];
+      var nEl = $("#pair-" + side + "-name"), pEl = $("#pair-" + side + "-pct");
+      if (!nEl || !pEl) return;
+      if (!x.code) {
+        nEl.textContent = side.toUpperCase();
+        nEl.className = "pn";
+        nEl.title = "填入代码后这里显示股票名";
+        pEl.textContent = "填代码后自动取价";
+        pEl.className = "pr-pct hint";
+        return;
+      }
+      nEl.textContent = x.name || x.code;
+      nEl.className = "pn";
+      nEl.title = (x.name || "") + (x.name ? " · " + x.code : "");
+      if (!isFinite(x.pct)) {
+        pEl.textContent = "待刷新";
+        pEl.className = "pr-pct hint";
+        return;
+      }
+      pEl.textContent = (x.pct > 0 ? "+" : "") + x.pct.toFixed(2) + "%";
+      pEl.className = "pr-pct " + cls(x.pct);
+    });
+    var el2 = $("#pairDiff");
+    if (!el2) return;
+    /* 标签优先用股票名（300620 − 300476 这种代码不好认），名字取不到才退回代码 / A − B */
+    var ra = String(state.pair.a || "").trim(), rb = String(state.pair.b || "").trim();
+    var dl;
+    if (A.code && B.code) {
+      dl = (A.name || ra || A.code) + " − " + (B.name || rb || B.code);
+    } else { dl = "A − B"; }
+    if (isFinite(A.pct) && isFinite(B.pct)) {
+      var d = r2(A.pct - B.pct);
+      el2.className = "pr-diff";
+      el2.innerHTML = '<span class="dl">' + escHtml(dl) + '</span><span class="dv ' + cls(d) + '">' +
+        (d > 0 ? "+" : "") + d.toFixed(2) + "%</span>";
+      el2.title = (A.name || A.code) + " " + A.pct.toFixed(2) + "% − " + (B.name || B.code) + " " +
+        B.pct.toFixed(2) + "% = " + (d > 0 ? "+" : "") + d.toFixed(2) + "%";
+    } else {
+      el2.className = "pr-diff";
+      el2.innerHTML = '<span class="dl">' + escHtml(dl) + '</span><span class="dv flat">—</span>';
+      el2.title = "两只都取到当日涨跌幅后才计算差额";
+    }
+  }
+  /* 只取这两只（点面板上的 ⟳ 或用完输入框后自动触发） */
+  var pairRefreshing = false;
+  function refreshPair() {
+    var codes = pairCodes();
+    if (!codes.length || pairRefreshing) { renderPair(); return; }
+    pairRefreshing = true;
+    var note = $("#pairNote");
+    if (note) { note.textContent = "刷新中…"; note.className = "comm-note"; }
+    fetchQuotes(codes).then(function (res) {
+      var hit = 0;
+      Object.keys(res).forEach(function (k) { quotes[k] = res[k]; hit++; });
+      renderPair();
+      if (note) {
+        note.textContent = hit ? ("更新于 " + nowTimeStr()) : "未取到行情（检查代码或网络）";
+        note.className = "comm-note" + (hit ? "" : " warnc");
+      }
+    }).catch(function () {
+      renderPair();
+      if (note) { note.textContent = "取价失败（检查网络 / 代理）"; note.className = "comm-note warnc"; }
+    }).then(function () { pairRefreshing = false; });
+  }
+
   function watchList() {
     var list = [], seen = {};
     state.stocks.forEach(function (s) {
@@ -2005,6 +2163,10 @@
       if (!groups[c]) { groups[c] = []; codes.push(c); }
       groups[c].push(w);
     });
+    /* 两股涨跌差面板的两只也一起取价（它们不属于持仓/观察池，没有 groups） */
+    pairCodes().forEach(function (c) {
+      if (codes.indexOf(c) < 0) codes.push(c);
+    });
 
     if (codes.length === 0) {
       statusEl.textContent = "没有可刷新的股票代码";
@@ -2032,17 +2194,18 @@
         var q = res[qKey(code)];
         if (!q) { miss.push(code); return; }
         hit++;
-        groups[code].forEach(function (s) {
+        /* 两股涨跌差的两只没有 groups（它们不是持仓/观察池），这里要容错 */
+        (groups[code] || []).forEach(function (s) {
           var v = priceStr(q.price);
           s.cur = v;
           if (!String(s.name || "").trim() && q.name) { s.name = q.name; namesFilled++; }
           setVisibleInput(s.id, "cur", v);
           setVisibleInput(s.id, "name", s.name || "");
-        });
-      });
+        });      });
       save();
       refreshAll();
       renderWatchPanel();          // 看板的「现价」列要用刚取到的实时价
+      renderPair();                // 两股涨跌差跟着同一次刷新更新
       statusEl.textContent = "更新于 " + nowTimeStr() + " · " + hit + " 只成功" +
         (miss.length ? " · 未取到 " + miss.join("、") : "") +
         (namesFilled ? " · 补全名称 " + namesFilled + " 个" : "") +
@@ -2929,17 +3092,23 @@
 
   /* ============================================================
      盈亏提醒
-     监视「总浮动盈亏」，越过提醒线就弹窗。
+     监视持仓明细表「总盈亏（净）」列的合计（合计行的 #t-total）
+       = 持仓浮动 ＋ 持仓内已实现，**不含已存档**（整支存档后即退出提醒范围）。
+     为什么用净额而不是只看浮动：分批平仓时浮动下降、已实现上升，净额是连续的；
+     只盯浮动会在每次卖出后"跳水"，提醒线跟着失真。
      关键设计：**闩锁 + 回差**，避免每次自动刷新都弹一次
        · 触发过一次就置闩锁，之后即使仍在线上也不再弹
        · 只有回到线内（留 1% 回差，防止在线上抖动反复触发）才重新武装
      ============================================================ */
   function alertCfg() { return state.settings.alert; }
 
-  function alertFloatNow() {
+  /* 盈亏提醒盯的数字 = 持仓明细表「总盈亏（净）」列的合计（= 合计行的 #t-total）
+     = 持仓浮动 ＋ 持仓内已实现；**不含已存档** —— 整支存档后就退出提醒范围。 */
+  function alertNetNow() {
     var a = aggregate();
-    return { float: r2(a.lFloat + a.sFloat), long: a.lFloat, short: a.sFloat, noCur: a.noCur,
-             any: a.lHasFloat || a.sHasFloat, cnt: state.stocks.length };
+    return { net: a.total, float: r2(a.lFloat + a.sFloat), realized: a.realized,
+             noCur: a.noCur, cnt: state.stocks.length,
+             any: a.lHasFloat || a.sHasFloat || Math.abs(a.realized) > 0.005 };
   }
 
   function paintAlertSettings() {
@@ -2955,17 +3124,17 @@
   function paintAlertStatus() {
     var c = alertCfg();
     var el = $("#al-status");
-    var n = alertFloatNow();
+    var n = alertNetNow();
     if (!c.on) { el.textContent = "提醒已关闭"; el.className = "tip"; return; }
     if (!(c.profit > 0) && !(c.loss > 0)) {
       el.textContent = "填一个提醒线即可开启（可只填一边）"; el.className = "tip"; return;
     }
     var parts = [];
-    if (c.profit > 0) parts.push("浮盈线 " + money(c.profit, true));
-    if (c.loss > 0) parts.push("浮亏线 " + money(-c.loss, true));
-    var tripped = (c.profit > 0 && n.float >= c.profit) || (c.loss > 0 && n.float <= -c.loss);
+    if (c.profit > 0) parts.push("盈利线 " + money(c.profit, true));
+    if (c.loss > 0) parts.push("亏损线 " + money(-c.loss, true));
+    var tripped = (c.profit > 0 && n.net >= c.profit) || (c.loss > 0 && n.net <= -c.loss);
     el.className = "tip" + (tripped ? " al-tripped" : "");
-    el.textContent = "当前总浮动 " + money(n.float, true) + " ｜ " + parts.join(" / ") +
+    el.textContent = "当前总盈亏（净）" + money(n.net, true) + " ｜ " + parts.join(" / ") +
       (tripped ? " ｜ ⚠ 已越过" : " ｜ 未触发") +
       (n.noCur > 0 ? " ｜ " + n.noCur + " 支待填当前价" : "");
   }
@@ -3043,20 +3212,20 @@
     var c = alertCfg();
     if (!c.on) { paintAlertStatus(); return false; }
     if (!(c.profit > 0) && !(c.loss > 0)) { paintAlertStatus(); return false; }
-    var n = alertFloatNow();
-    if (!n.any) { paintAlertStatus(); return false; }   // 一列浮动盈亏都算不出来，不判断
+    var n = alertNetNow();
+    if (!n.any) { paintAlertStatus(); return false; }   // 一条持仓/存档都没有，不判断
 
     var lat = state.alertState;
     var kind = null;
     if (c.profit > 0) {
-      if (n.float >= c.profit) {
+      if (n.net >= c.profit) {
         if (force || !lat.p) { kind = "p"; lat.p = true; }
-      } else if (n.float < c.profit * 0.99) { lat.p = false; }   // 回到线内 1% 以下才重新武装
+      } else if (n.net < c.profit * 0.99) { lat.p = false; }   // 回到线内 1% 以下才重新武装
     } else { lat.p = false; }
     if (!kind && c.loss > 0) {
-      if (n.float <= -c.loss) {
+      if (n.net <= -c.loss) {
         if (force || !lat.l) { kind = "l"; lat.l = true; }
-      } else if (n.float > -c.loss * 0.99) { lat.l = false; }
+      } else if (n.net > -c.loss * 0.99) { lat.l = false; }
     } else if (c.loss <= 0) { lat.l = false; }
 
     paintAlertStatus();
@@ -3071,28 +3240,28 @@
     var isProfit = kind === "p";
     $("#alertTitle").textContent = isTest ? "⚠ 盈亏提醒（测试）" : "⚠ 盈亏提醒";
     var v = $("#alertValue");
-    v.textContent = money(n.float, true);
-    v.className = "alertbig " + cls(n.float);
+    v.textContent = money(n.net, true);
+    v.className = "alertbig " + cls(n.net);
     $("#alertCond").innerHTML = isProfit
-      ? "总浮动盈利已越过提醒线 <b>" + money(c.profit, true) + "</b>"
-      : "总浮动亏损已越过提醒线 <b>" + money(-c.loss, true) + "</b>";
+      ? "总盈亏（净）已越过盈利线 <b>" + money(c.profit, true) + "</b>"
+      : "总盈亏（净）已越过亏损线 <b>" + money(-c.loss, true) + "</b>";
 
     var rows = [];
-    rows.push(kv("多头浮动", money(n.long, true)));
-    rows.push(kv("空头浮动", money(n.short, true)));
+    rows.push(kv("浮动盈亏（净）", money(n.float, true)));
+    rows.push(kv("已实现（持仓内）", money(n.realized, true)));
     rows.push(kv("持仓支数", n.cnt + " 支"));
-    rows.push(kv("提醒线", (c.profit > 0 ? "浮盈 " + money(c.profit, true) : "浮盈 不限") + " ／ " +
-      (c.loss > 0 ? "浮亏 " + money(-c.loss, true) : "浮亏 不限")));
+    rows.push(kv("提醒线", (c.profit > 0 ? "盈利 " + money(c.profit, true) : "盈利 不限") + " ／ " +
+      (c.loss > 0 ? "亏损 " + money(-c.loss, true) : "亏损 不限")));
     if (n.noCur > 0) {
       rows.push('<div class="kv"><span class="warnc">注意</span><span class="warnc">有 ' + n.noCur +
-        ' 支未填当前价，浮动盈亏不完整</span></div>');
+        ' 支未填当前价，持仓浮动不完整</span></div>');
     }
     if (isTest) {
       rows.push('<div class="kv"><span class="muted">说明</span><span class="muted">这是测试弹窗，' +
         '不会改变提醒状态</span></div>');
     } else {
       rows.push('<div class="kv"><span class="muted">再次提醒</span><span class="muted">' +
-        '需等浮动盈亏回到线内（约 1% 回差）后重新越线</span></div>');
+        '需等总盈亏回到线内（约 1% 回差）后重新越线</span></div>');
     }
     $("#alertDetail").innerHTML = rows.join("");
     $("#alertMask").classList.add("on");
@@ -3129,9 +3298,9 @@
     if (alertCfg().plan !== false) checkPlanAlerts();
   });
   $("#al-test").addEventListener("click", function () {
-    var n = alertFloatNow();
+    var n = alertNetNow();
     if (!n.any) {
-      alert("现在还算不出浮动盈亏。\n\n请先填好「当前价」（或点「⟳ 刷新现价」自动取价），再测试提醒。");
+      alert("现在还算不出总盈亏。\n\n请先填好「当前价」（或点「⟳ 刷新现价」自动取价），再测试提醒。");
       return;
     }
     var c = alertCfg();
@@ -4413,6 +4582,7 @@
         state.lastBackupAt = d.lastBackupAt || "";
         state.stocks = normalizeStocks(d.stocks, true);
         state.hist = Array.isArray(d.hist) ? d.hist.map(normalizeHist) : [];
+        state.pair = normalizePair(d.pair);
         /* 侧栏商品只缓存最近一次取到的价格（属于行情快照，不进备份 JSON） */
         var dc = d.comm && typeof d.comm === "object" ? d.comm : null;
         state.comm = {
@@ -4519,7 +4689,8 @@
       settings: state.settings,
       stocks: state.stocks,
       hist: state.hist,
-      watch: state.watch
+      watch: state.watch,
+      pair: state.pair
     };
   }
 
@@ -4554,6 +4725,7 @@
       stocks: rawStocks ? normalizeStocks(rawStocks) : null,
       hist: hist,
       watch: rawWatch,
+      pair: obj.pair ? normalizePair(obj.pair) : null,
       fees: obj.fees ? normalizeFees(obj.fees) : null,
       settings: obj.settings ? Object.assign({}, DEF_SETTINGS, obj.settings) : null,
       meta: {
@@ -4679,6 +4851,7 @@
       }
       /* 观察池随覆盖一起还原（旧备份没有这个字段就保持现状） */
       if (inc.watch) state.watch = inc.watch;
+      if (inc.pair) state.pair = inc.pair;
       added = inc.hist.length;
     }
 
@@ -4686,6 +4859,7 @@
     paintFees();
     paintSettings();
     paintKlineSettings();
+    paintPairInputs();
     renderTable();
     renderHist();
     renderWatchPanel();
@@ -4889,12 +5063,29 @@
     renderHist();
     renderCommodities();
     renderWatchPanel();
+    paintPairInputs();
 
     /* 实时行情控件 */
     paintSettings();
     paintBackupStatus();
     $("#refresh").addEventListener("click", function () { refreshQuotes(true); });
     $("#commRefresh").addEventListener("click", function () { refreshCommodities(); });
+    /* 两股涨跌差：输入框改完（失焦 / 回车）就存盘并立刻取这两只的价 */
+    [["a", "pair-a"], ["b", "pair-b"]].forEach(function (p) {
+      var el = $("#" + p[1]);
+      if (!el) return;
+      el.addEventListener("change", function () {
+        state.pair[p[0]] = String(el.value || "").trim();
+        save();
+        renderPair();
+        refreshPair();
+      });
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); el.blur(); }
+      });
+    });
+    var pr = $("#pairRefresh");
+    if (pr) pr.addEventListener("click", function () { refreshPair(); });
     $("#watch-add").addEventListener("click", addWatch);
     $("#watch-code").addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); addWatch(); }

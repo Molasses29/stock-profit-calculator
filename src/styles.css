@@ -608,10 +608,44 @@
     font-size:10.5px;color:#b3bcc9;line-height:1.6;
   }
 
+  /* ---------- 两股涨跌差（挂在商品下面） ---------- */
+  .comm + .comm{margin-top:12px;}
+  .pair .pair-box{padding:8px 13px 2px;}
+  .pair .pr-i{display:flex;align-items:center;gap:8px;}
+  /* 名字占满左右两侧剩下的空间：填了代码就自动变成股票名 */
+  .pair .pn{
+    flex:1 1 auto;min-width:0;
+    font-size:13.5px;font-weight:600;color:#2f3646;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pair .prc{
+    flex:0 0 auto;width:88px;text-align:right;
+    padding:4px 7px;font-size:12px;
+  }
+  /* 涨跌幅单独一行靠右，字号比名字略小 */
+  .pair .pr-pct{
+    padding:2px 2px 7px;text-align:right;
+    font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.5;
+  }
+  .pair .pr-diff{
+    margin:0 13px 10px;padding-top:8px;border-top:1px dashed var(--line);
+  }
+  /* 差额标签用股票名，名字可能较长：单独一行 + 省略号，数字另起一行靠右 */
+  .pair .pr-diff .dl{
+    display:block;font-size:11.5px;color:#8a94a6;line-height:1.5;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pair .pr-diff .dv{
+    display:block;text-align:right;
+    font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.2px;
+  }
+
   /* 窄屏：主栏会被挤到 940px 以下（表格会重新出现横向滚动条），
      此时商品栏改为顶部一条横向排列，主栏拿回全部宽度 */
   @media (max-width:1160px){
-    .col-side{flex:1 1 100%;order:-1;position:static;}
+    .col-side{flex:1 1 100%;order:-1;position:static;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;}
+    .col-side > .comm{flex:1 1 320px;}
+    .comm + .comm{margin-top:0;}
     .comm-rows{display:flex;flex-wrap:wrap;padding:4px 6px 6px;}
     .comm-row{flex:1 1 160px;padding:8px 7px;}
     .comm-row + .comm-row{border-top:0;border-left:1px solid #f2f5f9;}
