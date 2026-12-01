@@ -3916,4 +3916,16 @@
   }
 
   boot();
+
+  /* ================= PWA：Service Worker 注册 =================
+     只在线上的 https（或本机调试的 localhost / 127.0.0.1）注册。
+     file:// 双击打开时不注册 —— 保持"单文件、零依赖、离线可用"的原有用法。
+     注册失败不影响任何功能（只是少了「断网也能打开」这层缓存）。 */
+  if ("serviceWorker" in navigator &&
+      (location.protocol === "https:" || location.hostname === "localhost" ||
+       location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
 })();

@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- PWA：可「添加到主屏幕」，图标/主题色/离线缓存 -->
+<meta name="theme-color" content="#112030">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="股票收益">
 <title>股票收益计算器（分批建仓 / 分批卖出 / 卖空）</title>
 <style>
 {{STYLES}}</style>
@@ -124,7 +132,7 @@
       <span class="qstatus" id="qstatus">未刷新</span>
     </div>
     <div class="scroll">
-      <table>
+      <table id="stockTable">
         <thead>
           <tr>
             <th class="lft" style="width:200px">方向 / 代码 / 名称</th>

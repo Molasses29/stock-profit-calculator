@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- PWA：可「添加到主屏幕」，图标/主题色/离线缓存 -->
+<meta name="theme-color" content="#112030">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="股票收益">
 <title>股票收益计算器（分批建仓 / 分批卖出 / 卖空）</title>
 <style>
   :root{
@@ -707,8 +715,123 @@
   .kctl .knum{width:44px;padding:4px 5px;border:1px solid var(--line-strong);border-radius:7px;font-size:12px;text-align:center;}
   .ico.done{color:#0f6e56;}
   .ico.done:hover{background:#e7f6f1;}
+
+  /* ================= 手机（≤640px）：持仓表转卡片 ================= */
+  @media (max-width:640px){
+    .wrap{padding:10px 10px 26px;}
+    h1{font-size:19px;margin-bottom:4px;}
+    .sub{font-size:12px;line-height:1.6;}
+    .head{margin-bottom:12px;}
+
+    /* 顶部四张汇总卡 → 2×2 */
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;}
+    .card{padding:10px 11px;border-radius:12px;}
+    .card .k{font-size:11.5px;margin-bottom:4px;}
+    .card .v{font-size:16.5px;}
+    .card .x{font-size:11px;}
+
+    /* —— 持仓表：表格结构保留，视觉改成卡片 —— */
+    #stockTable{display:block;width:100%;min-width:0;border-collapse:separate;}
+    #stockTable > thead{display:none;}
+    #stockTable > tbody{display:block;}
+    #stockTable > tbody > tr.stock-row{
+      display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;
+      padding:11px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;
+      margin:0 0 8px;box-shadow:0 1px 2px rgba(27,36,48,.04);
+    }
+    #stockTable > tbody > tr.stock-row.open{
+      border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0;
+    }
+    #stockTable > tbody > tr.stock-row > td{display:block;padding:0;border:0;white-space:normal;}
+    /* 第一行：方向 + 代码 + 名称，通栏 */
+    #stockTable > tbody > tr.stock-row > td.nametd{
+      grid-column:1/-1;flex-wrap:wrap;gap:6px;padding-bottom:8px;border-bottom:1px dashed var(--line);
+    }
+    #stockTable > tbody > tr.stock-row > td.nametd .name{flex:1 1 90px;min-width:0;}
+    /* 操作按钮通栏靠右 */
+    #stockTable > tbody > tr.stock-row > td.act{
+      grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:2px;
+    }
+    /* 每格加小标签 */
+    #stockTable > tbody > tr.stock-row > td::before{
+      display:block;font-size:10.5px;color:#9aa5b5;line-height:1.4;margin-bottom:1px;letter-spacing:.2px;
+    }
+    #stockTable > tbody > tr.stock-row > td.c-hold::before{content:'持仓股数';}
+    #stockTable > tbody > tr.stock-row > td.c-cost::before{content:'成本价';}
+    #stockTable > tbody > tr.stock-row > td.curtd::before{content:'当前价';}
+    #stockTable > tbody > tr.stock-row > td.c-float::before{content:'浮动盈亏（净）';}
+    #stockTable > tbody > tr.stock-row > td.c-real::before{content:'已实现（净）';}
+    #stockTable > tbody > tr.stock-row > td.c-total::before{content:'总盈亏（净）';}
+    #stockTable > tbody > tr.stock-row > td.nametd::before,
+    #stockTable > tbody > tr.stock-row > td.act::before{content:none;}
+    /* 卡片里的数值字号略放大，方便看 */
+    #stockTable > tbody > tr.stock-row .cell-num{font-size:13.5px;}
+    #stockTable > tbody > tr.stock-row .c-total .cell-num{font-size:15px;}
+    #stockTable .cbar-holder{height:13px;}
+    #stockTable .planline{font-size:10.5px;}
+
+    /* 展开区：紧贴卡片、同样圆角 */
+    #stockTable > tbody > tr.detail-row > td{
+      display:block;padding:0;background:#f9fbfe;
+      border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;margin:0 0 10px;
+    }
+    #stockTable .detail{padding:10px 12px 12px;}
+
+    /* 合计行 → 一张小结卡 */
+    #stockTable > tfoot{display:block;}
+    #stockTable > tfoot tr{
+      display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;
+      padding:11px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;
+    }
+    #stockTable > tfoot td{display:block;padding:0;border:0;white-space:normal;text-align:left;}
+    #stockTable > tfoot td.lft{grid-column:1/-1;font-weight:700;color:#5b6678;font-size:12px;margin-bottom:2px;}
+    #stockTable > tfoot td:empty{display:none;}
+    #t-hold::before{content:'持仓合计';}
+    #t-costval::before{content:'成本市值';}
+    #t-float::before{content:'浮动盈亏';}
+    #t-real::before{content:'已实现';}
+    #t-total::before{content:'总盈亏（净）';}
+    #stockTable > tfoot td::before{display:block;font-size:10.5px;color:#9aa5b5;line-height:1.4;}
+
+    /* 侧栏两张卡在手机上已经并排（≤1160 的规则），这里收窄高度 */
+    .col-side > .comm{flex:1 1 100%;}
+    .pair .prc{width:104px;}
+  }
+
+  /* ---------- 手机：触摸目标与文字适配 ---------- */
+  @media (max-width:640px){
+    /* 汇总卡标题允许换行，别被省略号切掉 */
+    .card .k{white-space:normal;line-height:1.35;}
+    .card .x{line-height:1.45;}
+
+    /* 手指点得准：按钮与图标至少 34~40px */
+    button.btn{min-height:40px;padding:9px 14px;font-size:13.5px;}
+    .btn.sm{min-height:34px;padding:6px 10px;}
+    .ico{width:34px;height:34px;font-size:13px;}
+
+    /* 输入框放大到 15px，避免手机输入时页面被放大 */
+    input.f,select,.knum{padding:8px 9px;font-size:15px;}
+    .code{width:88px;min-width:88px;font-size:14px;}
+    .name{min-width:96px;}
+    input.f.cur{min-width:96px;}
+    .pair .prc{width:110px;font-size:14px;}
+    .pair .pn{font-size:14px;}
+
+    /* 行情工具条：说明文字独占一行并换行 */
+    .qbar{gap:8px;padding:9px 12px;}
+    .qbar .codesrc{flex:1 1 100%;font-size:11px;line-height:1.5;white-space:normal;}
+    .qbar .qstatus{flex:1 1 100%;}
+
+    /* 面板标题里的长说明缩小，避免占三行 */
+    .panel-top .t{font-size:12.5px;line-height:1.5;}
+    .panel-top .t span{font-size:11px;}
+
+    /* 看板表格允许横向滑动，但给个提示性的渐隐边界 */
+    .wtable{min-width:820px;}
+    .hist-table{min-width:0;}
+  }
 </style>
-  <!-- build: 2026-12-01 14:52:05 UTC+8 · 70dcd8da -->
+  <!-- build: 2026-12-01 15:10:34 UTC+8 · 0d840615 -->
 </head>
 <body>
 <div class="wrap">
@@ -826,7 +949,7 @@
       <span class="qstatus" id="qstatus">未刷新</span>
     </div>
     <div class="scroll">
-      <table>
+      <table id="stockTable">
         <thead>
           <tr>
             <th class="lft" style="width:200px">方向 / 代码 / 名称</th>
@@ -5168,6 +5291,18 @@
   }
 
   boot();
+
+  /* ================= PWA：Service Worker 注册 =================
+     只在线上的 https（或本机调试的 localhost / 127.0.0.1）注册。
+     file:// 双击打开时不注册 —— 保持"单文件、零依赖、离线可用"的原有用法。
+     注册失败不影响任何功能（只是少了「断网也能打开」这层缓存）。 */
+  if ("serviceWorker" in navigator &&
+      (location.protocol === "https:" || location.hostname === "localhost" ||
+       location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
 })();
 </script>
 </body>

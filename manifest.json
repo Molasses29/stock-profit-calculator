@@ -1,0 +1,17 @@
+{
+  "name": "股票收益计算器",
+  "short_name": "股票收益",
+  "description": "A 股短线持仓管理与复盘工具：加权平均成本、融券做空、高低位看板、交易计划与盈亏提醒；数据只存本机。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f9",
+  "theme_color": "#112030",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

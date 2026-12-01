@@ -178,7 +178,16 @@ function runForce(stock, closePrice, closeQty, cb) {
 section('1. 构建产物自检');
 ok('index.html 存在且非空', html.length > 100000, html.length + ' 字符');
 ok('声明 UTF-8', /<meta charset="UTF-8">/i.test(html));
-ok('无外链 <link>', !/<link\b/i.test(html));
+/* PWA 只需要三个"提示类"链接（manifest / icon / apple-touch-icon）：
+   它们在 file:// 下只是静默失效，不会去加载任何东西，不影响离线可用。
+   守卫的本意是"不许有外链样式/脚本/字体" —— 所以这里精确放行这三类，其余照旧禁止。 */
+const PWA_LINKS = /<link\b[^>]*rel\s*=\s*["'](manifest|icon|apple-touch-icon)["'][^>]*>/gi;
+const otherLinks = html.replace(PWA_LINKS, '');
+ok('无外链 <link>（PWA 的 manifest/图标除外）', !/<link\b/i.test(otherLinks),
+  (html.match(/<link\b[^>]*>/gi) || []).join(' | '));
+ok('PWA 链接只引本机文件，不指向外部域名',
+  (html.match(/<link\b[^>]*href\s*=\s*["']([^"']+)["']/gi) || [])
+    .every((tag) => !/https?:/i.test(tag)));
 ok('无外链脚本 / 远程资源', !/(src|href)\s*=\s*["']https?:/i.test(html));
 ok('恰好 1 个 <style> 与 1 个 <script>',
   (html.match(/<style>/g) || []).length === 1 && (html.match(/<script>/g) || []).length === 1);
@@ -682,9 +691,50 @@ function pairStep2() {
       ok('11.13 无 JS 运行时错误',
         (w.__errs || []).length === 0 && (dom.window.__errs || []).length === 0,
         (w.__errs || []).join('|'));
-      done();
+      pwaStep();
     }, 350);
   }, 400);
+}
+
+/* ================= 12. PWA（可安装 / 离线） ================= */
+function pwaStep() {
+  section('12. PWA：manifest / service worker / 图标');
+  const dir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+  const manPath = path.join(dir, 'manifest.json');
+  const swPath = path.join(dir, 'sw.js');
+  ok('12.1 manifest 存在', fs.existsSync(manPath));
+  let m = null;
+  try { m = JSON.parse(fs.readFileSync(manPath, 'utf8')); } catch (e) { /* 下面会失败 */ }
+  ok('12.2 manifest 是合法 JSON', !!m);
+  if (m) {
+    ok('12.3 有名称与短名', !!m.name && !!m.short_name, m.name + ' / ' + m.short_name);
+    ok('12.4 display=standalone（装到桌面后没有地址栏）', m.display === 'standalone', m.display);
+    ok('12.5 start_url 是相对路径（Pages 子目录也能用）', m.start_url === './', m.start_url);
+    const sizes = (m.icons || []).map((i) => i.sizes);
+    ok('12.6 同时提供 192 与 512 图标', sizes.includes('192x192') && sizes.includes('512x512'), sizes.join(','));
+    ok('12.7 有一个 maskable 图标（安卓自绘图标用）',
+      (m.icons || []).some((i) => i.purpose === 'maskable'));
+  }
+  /* 图标必须是真正的 PNG，且尺寸对得上 */
+  ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png'].forEach((f, i) => {
+    const p = path.join(dir, f);
+    if (!fs.existsSync(p)) { ok('12.8.' + i + ' ' + f + ' 存在', false); return; }
+    const buf = fs.readFileSync(p);
+    const isPng = buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a';
+    const expect = f.includes('192') ? 192 : 512;
+    ok('12.8.' + i + ' ' + f + ' 是 ' + expect + '×' + expect + ' 的 PNG',
+      isPng && buf.readUInt32BE(16) === expect && buf.readUInt32BE(20) === expect,
+      (buf.readUInt32BE(16) || 0) + 'x' + (buf.readUInt32BE(20) || 0));
+  });
+  const sw = fs.existsSync(swPath) ? fs.readFileSync(swPath, 'utf8') : '';
+  ok('12.9 sw.js 有 install / activate / fetch', ['install', 'activate', 'fetch'].every((k) => sw.includes("addEventListener('" + k + "'")));
+  ok('12.10 行情请求不进缓存（避免看到过期价格）', sw.includes('url.origin !== self.location.origin'));
+  ok('12.11 导航请求网络优先（推了新代码能拿到新版）', /mode === 'navigate'/.test(sw) && /fetch\(req\)/.test(sw));
+  ok('12.12 页面注入了 manifest 与主题色',
+    /rel="manifest"/.test(html) && /name="theme-color"/.test(html));
+  ok('12.13 SW 注册只在 https / 本机时执行（file:// 不注册）',
+    /location\.protocol === "https:"/.test(html) && /location\.hostname === "127\.0\.0\.1"/.test(html));
+  done();
 }
 
 function done() {
