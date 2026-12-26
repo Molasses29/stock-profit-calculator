@@ -618,10 +618,12 @@
     color:var(--txt);letter-spacing:.2px;
   }
   .comm-row .cc{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;}
-  .comm-foot{
-    padding:8px 13px;border-top:1px solid var(--line);background:#fbfcfe;
-    font-size:10.5px;color:#b3bcc9;line-height:1.6;
-  }
+  #pairRange{margin:0 13px;padding:8px 0 10px;border-top:1px dashed var(--line);font-variant-numeric:tabular-nums;}
+  .range-head,.range-row{display:flex;align-items:center;justify-content:space-between;gap:4px;}
+  .range-head{font-size:11px;color:var(--muted);}
+  .range-row{font-size:12px;margin-top:5px;}
+  .range-row time{color:var(--muted);font-size:11px;}
+  .range-row strong{font-size:14px;min-width:65px;text-align:right;}
 
   /* ---------- 两股涨跌差（挂在商品下面） ---------- */
   .comm + .comm{margin-top:12px;}
@@ -870,7 +872,7 @@
     .lot-stub{flex-wrap:wrap;}
   }
 </style>
-  <!-- build: 2026-12-26 11:58:07 UTC+8 · 24000994 -->
+  <!-- build: 2026-12-26 12:09:14 UTC+8 · 7897606a -->
 </head>
 <body>
 <div class="wrap">
@@ -1247,7 +1249,11 @@
     </ul>
     K 线数据来自<b>新浪财经</b>，覆盖<b>沪深两市</b>与<b>北交所 920 段</b>；<b>港股 / 美股</b>以及<b>北交所 43/83/87/88 存量代码段</b>显示"<b>暂无历史K线源</b>"（这几段在免费的公开数据源上都拿不到可靠历史，宁可标不支持也不用错数据算分位——实时价不受影响）。该接口没有 CORS 头，所以走脚本标签通道；点「⟳ 刷新分位」强制重拉，点「⟳ 刷新现价」时会顺带更新（有 5 分钟缓存，自动刷新不会反复拉）。分位只是<b>统计参考</b>，不是买卖建议。
     <br>
-    <b>数据来源与说明：</b>行情取自腾讯财经公开接口（<code>qt.gtimg.cn</code>），是免费接口、无需注册，因此<b>不保证实时性与准确性，仅供参考，请以券商交易软件为准</b>。接口不可用（断网、被安全软件拦截）时会提示失败并保留原价，不会把数据改坏。若某只股票查不到，通常意味着代码写错、已退市或该市场不支持。
+    <b>两股涨跌差</b>按 A 当日涨跌幅减去 B 当日涨跌幅计算，正数表示 A 更强，负数表示 B 更强。差值沿用 % 显示，单位为百分点。
+    最高和最低取自同一交易日的可用样本，时间标注首次出现的时刻。沪深股票优先补取腾讯分时数据（<code>web.ifzq.gtimg.cn</code>），按相同分钟对齐，另计同分钟刷新时采集的差值。
+    仅有刷新记录时显示「刷新采样」，可能遗漏未刷新期间的极值。日期以行情为准，休市时可能显示上一交易日。统计仅供参考，不能代表逐笔成交极值。
+    <br>
+    <b>数据来源与说明：</b>国际大宗商品与股票行情取自腾讯财经公开接口（<code>qt.gtimg.cn</code>），是免费接口、无需注册，因此<b>不保证实时性与准确性，仅供参考，请以券商交易软件为准</b>。接口不可用（断网、被安全软件拦截）时会提示失败并保留原价，不会把数据改坏。若某只股票查不到，通常意味着代码写错、已退市或该市场不支持。
     <br>
     <b>数据保存在哪、怎么防丢：</b>所有数据自动存在<b>你本机浏览器的 localStorage</b> 里，关网页、关电脑都还在，不需要每次保存。但它有三个软肋：<span class="warnc">换浏览器、清理浏览器数据、换电脑</span>都会丢。所以请用「已完成交易记录」面板里的 <b>⤓ 导出备份 JSON</b> 定期存一份——它包含<b>持仓批次、已完成记录、费率、设置</b>的全部内容，随时能用 <b>⤒ 导入 JSON</b> 完整还原：
     <ul>
@@ -1385,7 +1391,6 @@
       </div>
       <div class="comm-note" id="commNote">尚未刷新</div>
       <div class="comm-rows" id="commRows"></div>
-      <div class="comm-foot">数据来源：腾讯财经公开接口（qt.gtimg.cn）<br>免费接口，不保证实时性与准确性，仅供参考</div>
     </div>
 
     <!-- 两股涨跌差：选两只股票，实时比较当日涨跌幅的差额 -->
@@ -1404,7 +1409,11 @@
         <div class="pair-result"><small id="pair-b-time"></small><span class="pr-pct hint" id="pair-b-pct">填代码后自动取价</span></div>
       </div>
       <div class="pr-diff" id="pairDiff"><span class="dl">A − B</span><span class="dv flat">—</span></div>
-      <div class="comm-foot">涨跌差 = A 当日涨跌幅 − B 当日涨跌幅<br>正数= A 更强，负数= B 更强；仅供参考</div>
+      <div id="pairRange" hidden>
+        <div class="range-head"><span id="rangeDate"></span><span id="rangeSource"></span></div>
+        <div class="range-row"><span>最高</span><time id="highTime"></time><strong id="highDiff"></strong></div>
+        <div class="range-row"><span>最低</span><time id="lowTime"></time><strong id="lowDiff"></strong></div>
+      </div>
     </div>
   </aside>
   </div><!-- /body-row -->
@@ -1885,6 +1894,13 @@
     var a = $("#pair-a"), b = $("#pair-b");
     if (a) a.value = state.pair.a || "";
     if (b) b.value = state.pair.b || "";
+    var key = rangeCodes().join("/");
+    if (key !== "/" && (!activeRange || activeRange.key !== key)) {
+      try {
+        var last = JSON.parse(localStorage.getItem(KEY + "-ranges") || "[]").find(x => x.key === key);
+        if (last && /^\d{8}$/.test(last.day)) activeRange = loadRange(key, last.day);
+      } catch (e) { /* 无缓存时等待刷新 */ }
+    }
     beginPair(false);
   }
   function renderPair() {
@@ -1947,6 +1963,7 @@
     return "接收 " + pairReceived;
   }
   function beginPair(loading) {
+    showRange();
     pairBatch = {};
     renderPair();
     var note = $("#pairNote");
@@ -1958,6 +1975,7 @@
     if (version !== pairVersion) return;
     pairBatch = result || {};
     pairReceived = nowTimeStr();
+    recordRange();
     renderPair();
     var note = $("#pairNote");
     var missing = ["a", "b"].filter(function (side) {
@@ -1978,6 +1996,107 @@
     fetchQuotes(codes).then(function (res) {
       finishPair(version, res);
     }, function () { finishPair(version, null); });
+  }
+
+  // 日期来自报价，避免周末把上一交易日标成今天。缓存独立于持仓和备份。
+  var activeRange = null;
+  function rangeCodes() {
+    return [toQuoteCode(state.pair.a), toQuoteCode(state.pair.b)].map(qKey);
+  }
+  function showRange() {
+    var box = $("#pairRange"), r = activeRange;
+    if (!r || r.key !== rangeCodes().join("/")) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    $("#rangeDate").textContent = r.day.slice(4,6) + "-" + r.day.slice(6) + " 高低点";
+    $("#rangeSource").textContent = r.minutes ? (r.sampled ? "分时＋采样" : "分钟分时") : r.pending ? "补充分时…" : r.sampled ? "刷新采样" : "暂无同步数据";
+    ["high", "low"].forEach(function (side) {
+      var point = r[side], el = $("#" + side + "Diff");
+      $("#" + side + "Time").textContent = point ? point.at.slice(0,2) + ":" + point.at.slice(2) : "—";
+      el.textContent = point ? (point.d > 0 ? "+" : "") + point.d.toFixed(2) + "%" : "—";
+      el.className = point ? cls(point.d) : "flat";
+    });
+  }
+  function addPoint(r, at, d) {
+    if (!Number.isFinite(d) || !/^([01]\d|2[0-3])[0-5]\d$/.test(at)) return;
+    if (!r.high || d > r.high.d || (d === r.high.d && at < r.high.at)) r.high = { at, d };
+    if (!r.low || d < r.low.d || (d === r.low.d && at < r.low.at)) r.low = { at, d };
+  }
+  function saveRange(r) {
+    if (r !== activeRange) return;
+    showRange();
+    if (!r.high) return;
+    try {
+      var cache = JSON.parse(localStorage.getItem(KEY + "-ranges") || "[]");
+      var rest = cache.filter(x => x.key !== r.key).slice(0, 19);
+      localStorage.setItem(KEY + "-ranges", JSON.stringify([
+        { key: r.key, day: r.day, high: r.high, low: r.low, minutes: r.minutes, sampled: r.sampled }, ...rest
+      ]));
+    } catch (e) { /* 存储不可用时仍保留本页的统计 */ }
+  }
+  function loadRange(key, day) {
+    var r = { key, day };
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY + "-ranges") || "[]")
+        .find(x => x.key === key && x.day === day);
+      if (saved) {
+        [saved.high, saved.low].forEach(p => addPoint(r, String(p.at), p.d));
+        r.minutes = !!saved.minutes;
+        r.sampled = !!saved.sampled;
+      }
+    } catch (e) { /* 忽略损坏的行情缓存 */ }
+    return r;
+  }
+  function marketMinute(at) {
+    return (at >= "0930" && at <= "1130") || (at >= "1300" && at <= "1500");
+  }
+  function minutePrices(code, day, previous) {
+    return loadJsonp(name => "https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" +
+      code + "&_var=" + name).then(result => {
+      var series = result.data[code].data, points = new Map();
+      if (String(series.date) !== day) return points;
+      series.data.forEach(line => {
+        var [at, price] = line.split(/\s+/);
+        if (price > 0 && marketMinute(at)) {
+          points.set(at, r2((Number(price) - previous) * 100 / previous));
+        }
+      });
+      return points;
+    });
+  }
+  function recordRange() {
+    var codes = rangeCodes(), key = codes.join("/");
+    var [a, b] = codes.map(c => pairBatch[c]);
+    if (!a || !b || !Number.isFinite(a.pct) || !Number.isFinite(b.pct)) return;
+    if (![a,b].every(q => /^\d{14}$/.test(q.time))) return;
+    var day = a.time.slice(0,8);
+    if (day !== b.time.slice(0,8)) { activeRange = null; showRange(); return; }
+    if (!activeRange || activeRange.key !== key || activeRange.day !== day) {
+      activeRange = loadRange(key, day);
+    }
+    var r = activeRange;
+    var mainland = codes.every(c => /^(sh|sz)\d{6}$/.test(c));
+    if (a.time.slice(8,12) === b.time.slice(8,12) && (!mainland || marketMinute(a.time.slice(8,12)))) {
+      r.sampled = true;
+      addPoint(r, a.time.slice(8,12), r2(a.pct - b.pct));
+    }
+    saveRange(r);
+    if (!mainland || !(a.prevClose > 0 && b.prevClose > 0)) return;
+    if (r.pending || Date.now() - r.requested < 60000) return;
+    r.pending = true;
+    r.requested = Date.now();
+    showRange();
+    Promise.all([minutePrices(codes[0], day, a.prevClose), minutePrices(codes[1], day, b.prevClose)])
+      .then(([left, right]) => {
+        left.forEach((pct, at) => {
+          if (!right.has(at)) return;
+          addPoint(r, at, r2(pct - right.get(at)));
+          r.minutes = true;
+        });
+      }).catch(() => { /* 无分时数据时继续使用刷新采样 */ })
+      .finally(() => { r.pending = false; saveRange(r); });
   }
 
   /* 看板里要显示的股票 = 持仓表 + 观察池（持仓的排前面）

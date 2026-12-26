@@ -1340,6 +1340,52 @@ async function precisionAndQuotes() {
   w.close();
 }
 
+async function testPairRange() {
+  section('两股涨跌差高低点');
+  let body = '';
+  const seed = JSON.stringify({ stocks: [], hist: [], settings: { auto: false }, pair: { a: '600519', b: '000001' } });
+  const page = loadPage(seed, { fetch: () => body });
+  const w = page.window, d = w.document;
+  const text = id => d.getElementById(id).textContent;
+  const refresh = async (a, b, date = '20261012') => {
+    body = (txLine('sh600519', 10, a) + (b == null ? '' : txLine('sz000001', 10, b))).replaceAll('20261012', date);
+    d.querySelector('#pairRefresh').click();
+    await new Promise(r => setTimeout(r, 0));
+  };
+  const scripts = [];
+  d.head.appendChild = el => { scripts.push(el); return el; };
+  await refresh(2, 1);
+  check('首次采样最高', text('highDiff'), '+1.00%');
+  check('首次采样最低', text('lowDiff'), '+1.00%');
+  for (const el of scripts) {
+    const params = new URL(el.src).searchParams, code = params.get('code');
+    const data = code === 'sh600519' ? ['0930 10.5','0931 10.9','0932 9.8','0933 10.5','1530 12'] :
+      ['0930 10.1','0932 10.1','0933 10.1','1530 9'];
+    w[params.get('_var')] = { data: { [code]: { data: { date: '20261012', data } } } };
+    el.onload();
+  }
+  await new Promise(r => setTimeout(r, 0));
+  check('只比较共同交易分钟', text('highDiff'), '+4.00%');
+  check('相同极值取第一次', text('highTime'), '09:30');
+  check('最低差为负', text('lowDiff'), '-3.00%');
+  check('最低时间', text('lowTime'), '09:32');
+  await refresh(6, 1);
+  check('刷新更新最高', text('highDiff'), '+5.00%');
+  await refresh(9, null);
+  check('缺报价保留已记录极值', text('highDiff'), '+5.00%');
+  await refresh(-2, 0, '20261013');
+  check('次日重置最高', text('highDiff'), '-2.00%');
+  check('次日重置最低', text('lowDiff'), '-2.00%');
+  const input = d.querySelector('#pair-b');
+  input.value = '';
+  input.dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok('清空代码隐藏高低点', d.querySelector('#pairRange').hidden);
+  await new Promise(r => setTimeout(r, 0));
+  ok('两张卡片无底部备注', !d.querySelector('.comm-foot'));
+  w.close();
+}
+
+await testPairRange();
 await precisionAndQuotes();
 layoutStep();
 await timelineStep();

@@ -27,6 +27,13 @@
     var a = $("#pair-a"), b = $("#pair-b");
     if (a) a.value = state.pair.a || "";
     if (b) b.value = state.pair.b || "";
+    var key = rangeCodes().join("/");
+    if (key !== "/" && (!activeRange || activeRange.key !== key)) {
+      try {
+        var last = JSON.parse(localStorage.getItem(KEY + "-ranges") || "[]").find(x => x.key === key);
+        if (last && /^\d{8}$/.test(last.day)) activeRange = loadRange(key, last.day);
+      } catch (e) { /* 无缓存时等待刷新 */ }
+    }
     beginPair(false);
   }
   function renderPair() {
@@ -89,6 +96,7 @@
     return "接收 " + pairReceived;
   }
   function beginPair(loading) {
+    showRange();
     pairBatch = {};
     renderPair();
     var note = $("#pairNote");
@@ -100,6 +108,7 @@
     if (version !== pairVersion) return;
     pairBatch = result || {};
     pairReceived = nowTimeStr();
+    recordRange();
     renderPair();
     var note = $("#pairNote");
     var missing = ["a", "b"].filter(function (side) {
@@ -120,4 +129,105 @@
     fetchQuotes(codes).then(function (res) {
       finishPair(version, res);
     }, function () { finishPair(version, null); });
+  }
+
+  // 日期来自报价，避免周末把上一交易日标成今天。缓存独立于持仓和备份。
+  var activeRange = null;
+  function rangeCodes() {
+    return [toQuoteCode(state.pair.a), toQuoteCode(state.pair.b)].map(qKey);
+  }
+  function showRange() {
+    var box = $("#pairRange"), r = activeRange;
+    if (!r || r.key !== rangeCodes().join("/")) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    $("#rangeDate").textContent = r.day.slice(4,6) + "-" + r.day.slice(6) + " 高低点";
+    $("#rangeSource").textContent = r.minutes ? (r.sampled ? "分时＋采样" : "分钟分时") : r.pending ? "补充分时…" : r.sampled ? "刷新采样" : "暂无同步数据";
+    ["high", "low"].forEach(function (side) {
+      var point = r[side], el = $("#" + side + "Diff");
+      $("#" + side + "Time").textContent = point ? point.at.slice(0,2) + ":" + point.at.slice(2) : "—";
+      el.textContent = point ? (point.d > 0 ? "+" : "") + point.d.toFixed(2) + "%" : "—";
+      el.className = point ? cls(point.d) : "flat";
+    });
+  }
+  function addPoint(r, at, d) {
+    if (!Number.isFinite(d) || !/^([01]\d|2[0-3])[0-5]\d$/.test(at)) return;
+    if (!r.high || d > r.high.d || (d === r.high.d && at < r.high.at)) r.high = { at, d };
+    if (!r.low || d < r.low.d || (d === r.low.d && at < r.low.at)) r.low = { at, d };
+  }
+  function saveRange(r) {
+    if (r !== activeRange) return;
+    showRange();
+    if (!r.high) return;
+    try {
+      var cache = JSON.parse(localStorage.getItem(KEY + "-ranges") || "[]");
+      var rest = cache.filter(x => x.key !== r.key).slice(0, 19);
+      localStorage.setItem(KEY + "-ranges", JSON.stringify([
+        { key: r.key, day: r.day, high: r.high, low: r.low, minutes: r.minutes, sampled: r.sampled }, ...rest
+      ]));
+    } catch (e) { /* 存储不可用时仍保留本页的统计 */ }
+  }
+  function loadRange(key, day) {
+    var r = { key, day };
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY + "-ranges") || "[]")
+        .find(x => x.key === key && x.day === day);
+      if (saved) {
+        [saved.high, saved.low].forEach(p => addPoint(r, String(p.at), p.d));
+        r.minutes = !!saved.minutes;
+        r.sampled = !!saved.sampled;
+      }
+    } catch (e) { /* 忽略损坏的行情缓存 */ }
+    return r;
+  }
+  function marketMinute(at) {
+    return (at >= "0930" && at <= "1130") || (at >= "1300" && at <= "1500");
+  }
+  function minutePrices(code, day, previous) {
+    return loadJsonp(name => "https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" +
+      code + "&_var=" + name).then(result => {
+      var series = result.data[code].data, points = new Map();
+      if (String(series.date) !== day) return points;
+      series.data.forEach(line => {
+        var [at, price] = line.split(/\s+/);
+        if (price > 0 && marketMinute(at)) {
+          points.set(at, r2((Number(price) - previous) * 100 / previous));
+        }
+      });
+      return points;
+    });
+  }
+  function recordRange() {
+    var codes = rangeCodes(), key = codes.join("/");
+    var [a, b] = codes.map(c => pairBatch[c]);
+    if (!a || !b || !Number.isFinite(a.pct) || !Number.isFinite(b.pct)) return;
+    if (![a,b].every(q => /^\d{14}$/.test(q.time))) return;
+    var day = a.time.slice(0,8);
+    if (day !== b.time.slice(0,8)) { activeRange = null; showRange(); return; }
+    if (!activeRange || activeRange.key !== key || activeRange.day !== day) {
+      activeRange = loadRange(key, day);
+    }
+    var r = activeRange;
+    var mainland = codes.every(c => /^(sh|sz)\d{6}$/.test(c));
+    if (a.time.slice(8,12) === b.time.slice(8,12) && (!mainland || marketMinute(a.time.slice(8,12)))) {
+      r.sampled = true;
+      addPoint(r, a.time.slice(8,12), r2(a.pct - b.pct));
+    }
+    saveRange(r);
+    if (!mainland || !(a.prevClose > 0 && b.prevClose > 0)) return;
+    if (r.pending || Date.now() - r.requested < 60000) return;
+    r.pending = true;
+    r.requested = Date.now();
+    showRange();
+    Promise.all([minutePrices(codes[0], day, a.prevClose), minutePrices(codes[1], day, b.prevClose)])
+      .then(([left, right]) => {
+        left.forEach((pct, at) => {
+          if (!right.has(at)) return;
+          addPoint(r, at, r2(pct - right.get(at)));
+          r.minutes = true;
+        });
+      }).catch(() => { /* 无分时数据时继续使用刷新采样 */ })
+      .finally(() => { r.pending = false; saveRange(r); });
   }

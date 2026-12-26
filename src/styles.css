@@ -603,10 +603,12 @@
     color:var(--txt);letter-spacing:.2px;
   }
   .comm-row .cc{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;}
-  .comm-foot{
-    padding:8px 13px;border-top:1px solid var(--line);background:#fbfcfe;
-    font-size:10.5px;color:#b3bcc9;line-height:1.6;
-  }
+  #pairRange{margin:0 13px;padding:8px 0 10px;border-top:1px dashed var(--line);font-variant-numeric:tabular-nums;}
+  .range-head,.range-row{display:flex;align-items:center;justify-content:space-between;gap:4px;}
+  .range-head{font-size:11px;color:var(--muted);}
+  .range-row{font-size:12px;margin-top:5px;}
+  .range-row time{color:var(--muted);font-size:11px;}
+  .range-row strong{font-size:14px;min-width:65px;text-align:right;}
 
   /* ---------- 两股涨跌差（挂在商品下面） ---------- */
   .comm + .comm{margin-top:12px;}

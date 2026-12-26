@@ -391,7 +391,11 @@
     </ul>
     K 线数据来自<b>新浪财经</b>，覆盖<b>沪深两市</b>与<b>北交所 920 段</b>；<b>港股 / 美股</b>以及<b>北交所 43/83/87/88 存量代码段</b>显示"<b>暂无历史K线源</b>"（这几段在免费的公开数据源上都拿不到可靠历史，宁可标不支持也不用错数据算分位——实时价不受影响）。该接口没有 CORS 头，所以走脚本标签通道；点「⟳ 刷新分位」强制重拉，点「⟳ 刷新现价」时会顺带更新（有 5 分钟缓存，自动刷新不会反复拉）。分位只是<b>统计参考</b>，不是买卖建议。
     <br>
-    <b>数据来源与说明：</b>行情取自腾讯财经公开接口（<code>qt.gtimg.cn</code>），是免费接口、无需注册，因此<b>不保证实时性与准确性，仅供参考，请以券商交易软件为准</b>。接口不可用（断网、被安全软件拦截）时会提示失败并保留原价，不会把数据改坏。若某只股票查不到，通常意味着代码写错、已退市或该市场不支持。
+    <b>两股涨跌差</b>按 A 当日涨跌幅减去 B 当日涨跌幅计算，正数表示 A 更强，负数表示 B 更强。差值沿用 % 显示，单位为百分点。
+    最高和最低取自同一交易日的可用样本，时间标注首次出现的时刻。沪深股票优先补取腾讯分时数据（<code>web.ifzq.gtimg.cn</code>），按相同分钟对齐，另计同分钟刷新时采集的差值。
+    仅有刷新记录时显示「刷新采样」，可能遗漏未刷新期间的极值。日期以行情为准，休市时可能显示上一交易日。统计仅供参考，不能代表逐笔成交极值。
+    <br>
+    <b>数据来源与说明：</b>国际大宗商品与股票行情取自腾讯财经公开接口（<code>qt.gtimg.cn</code>），是免费接口、无需注册，因此<b>不保证实时性与准确性，仅供参考，请以券商交易软件为准</b>。接口不可用（断网、被安全软件拦截）时会提示失败并保留原价，不会把数据改坏。若某只股票查不到，通常意味着代码写错、已退市或该市场不支持。
     <br>
     <b>数据保存在哪、怎么防丢：</b>所有数据自动存在<b>你本机浏览器的 localStorage</b> 里，关网页、关电脑都还在，不需要每次保存。但它有三个软肋：<span class="warnc">换浏览器、清理浏览器数据、换电脑</span>都会丢。所以请用「已完成交易记录」面板里的 <b>⤓ 导出备份 JSON</b> 定期存一份——它包含<b>持仓批次、已完成记录、费率、设置</b>的全部内容，随时能用 <b>⤒ 导入 JSON</b> 完整还原：
     <ul>
@@ -529,7 +533,6 @@
       </div>
       <div class="comm-note" id="commNote">尚未刷新</div>
       <div class="comm-rows" id="commRows"></div>
-      <div class="comm-foot">数据来源：腾讯财经公开接口（qt.gtimg.cn）<br>免费接口，不保证实时性与准确性，仅供参考</div>
     </div>
 
     <!-- 两股涨跌差：选两只股票，实时比较当日涨跌幅的差额 -->
@@ -548,7 +551,11 @@
         <div class="pair-result"><small id="pair-b-time"></small><span class="pr-pct hint" id="pair-b-pct">填代码后自动取价</span></div>
       </div>
       <div class="pr-diff" id="pairDiff"><span class="dl">A − B</span><span class="dv flat">—</span></div>
-      <div class="comm-foot">涨跌差 = A 当日涨跌幅 − B 当日涨跌幅<br>正数= A 更强，负数= B 更强；仅供参考</div>
+      <div id="pairRange" hidden>
+        <div class="range-head"><span id="rangeDate"></span><span id="rangeSource"></span></div>
+        <div class="range-row"><span>最高</span><time id="highTime"></time><strong id="highDiff"></strong></div>
+        <div class="range-row"><span>最低</span><time id="lowTime"></time><strong id="lowDiff"></strong></div>
+      </div>
     </div>
   </aside>
   </div><!-- /body-row -->
