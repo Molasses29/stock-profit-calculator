@@ -1287,6 +1287,60 @@ function layoutStep() {
   shortPage.window.close();
 }
 
+
+async function precisionAndQuotes() {
+  section('精度与行情刷新');
+  const stock = { ...mk('short', [], [[114.1, 300], [114.099, 300]]), expanded: true };
+  const dom = loadPage(JSON.stringify({ stocks: [stock], fees: F, settings: { auto: false } }));
+  const w = dom.window, d = w.document;
+  const fees = d.querySelectorAll('.lot-fee');
+  check('卖出印花税半分向上舍入', money2num(fees[0].textContent), 20.54);
+  check('不足半分不进位', money2num(fees[1].textContent), 20.53);
+  ok('费用说明与表格相同', fees[0].title.includes('17.12') && fees[0].title.includes('20.54'));
+  const requests = [];
+  w.fetch = url => new Promise(resolve => {
+    if (url.includes('hf_')) return;
+    requests.push(body => resolve({ ok: true, arrayBuffer: async () => new TextEncoder().encode(body).buffer }));
+  });
+  const change = (side, code) => {
+    const input = d.querySelector('#pair-' + side);
+    input.value = code;
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+  };
+  const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+  const diff = () => d.querySelector('#pairDiff .dv').textContent;
+  const a = txLine('sh600519', 10, 3.5), b = txLine('sz000001', 10, -1.2);
+  change('a', '600519');
+  change('b', '000001');
+  check('连续输入不丢刷新', requests.length, 2);
+  requests[1](a + b);
+  await tick();
+  check('两个代码均取到', diff(), '+4.70%');
+  ok('显示各自行情时间', ['a','b'].every(k => d.querySelector('#pair-' + k + '-time').textContent.includes('15:00:00')));
+  requests[0](a);
+  await tick();
+  check('旧请求晚到不能覆盖差值', diff(), '+4.70%');
+  d.querySelector('#refresh').click();
+  requests[2](a);
+  await tick();
+  check('全局刷新缺报价时隐藏差值', diff(), '—');
+  ok('缺报价提示对应代码', d.querySelector('#pairNote').textContent.includes('B 未取到'));
+  d.querySelector('#pairRefresh').click();
+  requests[3](a + b);
+  await tick();
+  check('恢复完整行情后重新比较', diff(), '+4.70%');
+  d.querySelector('#pairRefresh').click();
+  requests[4](b);
+  await tick();
+  check('单独刷新也不拼接旧报价', diff(), '—');
+  change('b', '');
+  requests[5](a);
+  await tick();
+  check('清空 B 后不显示旧时间', d.querySelector('#pair-b-time').textContent, '');
+  w.close();
+}
+
+await precisionAndQuotes();
 layoutStep();
 await timelineStep();
 await profitRecoveryStep();

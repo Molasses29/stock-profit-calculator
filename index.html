@@ -290,7 +290,7 @@
   .lot-table input.f{padding:4px 6px;font-size:12px;border-radius:6px;min-width:0;height:29px;}
   .lot-table .del-lot{width:22px;height:22px;font-size:13px;}
   .lot-table .lot-amt,.lot-table .lot-fee,.lot-table .lt-amt,.lot-table .lt-fee{font-size:11px;letter-spacing:-.2px;}
-  @media(max-width:760px){.lots{grid-template-columns:minmax(0,1fr);}.lot-scroll{max-height:360px;}}
+  @media(max-width:860px){.lots{grid-template-columns:minmax(0,1fr);}.lot-scroll{max-height:360px;}}
   .lot-empty{padding:16px 12px;text-align:center;color:#b3bcc9;font-size:12.5px;}
   .lot-note{
     margin-top:12px;padding:10px 12px;background:#fff;border:1px dashed var(--line-strong);
@@ -432,7 +432,7 @@
     body{padding:20px 12px 50px;}
     .feebar .tip{margin-left:0;}
     .hs{flex:1 1 45%;}
-    .lot-col{min-width:280px;}
+    .lot-col{min-width:0;}
   }
 
   /* ---------- 备份与恢复 ---------- */
@@ -716,9 +716,10 @@
   .ico.done{color:#0f6e56;}
   .ico.done:hover{background:#e7f6f1;}
 
-  /* ================= 手机（≤640px）：持仓表转卡片 ================= */
-  @media (max-width:640px){
-    .wrap{padding:10px 10px 26px;}
+  /* ================= 手机和平板（≤960px）：持仓表转卡片 ================= */
+  @media (max-width:960px){
+    body{padding:0;}
+    .wrap{padding:10px 8px 26px;}
     h1{font-size:19px;margin-bottom:4px;}
     .sub{font-size:12px;line-height:1.6;}
     .head{margin-bottom:12px;}
@@ -745,7 +746,7 @@
     #stockTable > tbody > tr.stock-row > td{display:block;padding:0;border:0;white-space:normal;}
     /* 第一行：方向 + 代码 + 名称，通栏 */
     #stockTable > tbody > tr.stock-row > td.nametd{
-      grid-column:1/-1;flex-wrap:wrap;gap:6px;padding-bottom:8px;border-bottom:1px dashed var(--line);
+      display:flex;grid-column:1/-1;flex-wrap:wrap;gap:6px;padding-bottom:8px;border-bottom:1px dashed var(--line);
     }
     #stockTable > tbody > tr.stock-row > td.nametd .name{flex:1 1 90px;min-width:0;}
     /* 操作按钮通栏靠右 */
@@ -771,7 +772,9 @@
     #stockTable .planline{font-size:10.5px;}
 
     /* 展开区：紧贴卡片、同样圆角 */
+    #stockTable > tbody > tr.detail-row{display:block;}
     #stockTable > tbody > tr.detail-row > td{
+      white-space:normal;
       display:block;padding:0;background:#f9fbfe;
       border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;margin:0 0 10px;
     }
@@ -809,8 +812,8 @@
     .btn.sm{min-height:34px;padding:6px 10px;}
     .ico{width:34px;height:34px;font-size:13px;}
 
-    /* 输入框放大到 15px，避免手机输入时页面被放大 */
-    input.f,select,.knum{padding:8px 9px;font-size:15px;}
+    /* 手机输入框 */
+    input.f,select,.knum{padding:8px 9px;font-size:16px;}
     .code{width:88px;min-width:88px;font-size:14px;}
     .name{min-width:96px;}
     input.f.cur{min-width:96px;}
@@ -830,8 +833,44 @@
     .wtable{min-width:820px;}
     .hist-table{min-width:0;}
   }
+
+  .pair-result{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;}
+  .pair-result small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;}
+  @media (max-width:640px){
+    #stockTable > tbody > tr.stock-row,#stockTable > tfoot tr,.planbox .prow{
+      grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere;
+    }
+    #stockTable .detail{padding:8px;}
+    #stockTable input.f,.pair input.f.prc,.planbox input.pin{font-size:16px;min-width:0;}
+    #stockTable input.code{width:84px;}
+    #stockTable input.cur{max-width:100%;}
+    .planbox .prow{display:grid;}
+    .planbox .prow label:nth-child(-n+2){grid-column:1/-1;}
+    .planbox .prow label input.pin,.planbox .prow label.pwhy input.pin{width:100%;}
+    .lot-head{flex-wrap:wrap;gap:4px;}
+    .lot-head .lt em{font-size:11px;}
+    .lot-scroll{max-height:min(340px,48vh);}
+    .lot-table,.lot-table thead,.lot-table tbody,.lot-table tfoot{display:block;}
+    .lot-table tr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 60px 36px;
+      align-items:center;gap:2px 5px;padding:5px 7px;}
+    .lot-table thead,.lot-table tfoot{position:sticky;background:#f8fafd;z-index:2;}
+    .lot-table thead{top:0;}
+    .lot-table tfoot{bottom:0;}
+    .lot-table tr>th,.lot-table tr>td{position:static;padding:0;white-space:normal;overflow-wrap:anywhere;border:0;}
+    .lot-table tr>th{width:auto!important;text-align:center;}
+    .lot-table thead th:nth-child(3),.lot-table thead th:nth-child(4),.lot-table tfoot td:empty{display:none;}
+    .lot-table tr>td:nth-child(3),.lot-table tr>td:nth-child(4){grid-row:2;grid-column:span 2;text-align:left;font-size:12px;}
+    .lot-table tr>td:nth-child(3)::before{content:"金额 ";}
+    .lot-table tr>td:nth-child(4)::before{content:"费用 ";}
+    .lot-table tfoot td:nth-child(2){grid-column:span 3;text-align:left;}
+    .lot-table .lot-none td{grid-column:1/-1;}
+    .lot-table input.f.lot{width:100%;height:36px;padding:5px;}
+    .lot-table .del-lot,.edit-lot-time{min-width:36px;height:36px;}
+    .edit-lot-time{font-size:12px;width:100%;background:#f2f6fb;}
+    .lot-stub{flex-wrap:wrap;}
+  }
 </style>
-  <!-- build: 2026-12-01 15:10:34 UTC+8 · 0d840615 -->
+  <!-- build: 2026-12-26 11:58:07 UTC+8 · 24000994 -->
 </head>
 <body>
 <div class="wrap">
@@ -1355,14 +1394,14 @@
         <div class="ct">两股涨跌差</div>
         <button class="ico" id="pairRefresh" title="只刷新这两只（上方「刷新现价」也会一起刷）">⟳</button>
       </div>
-      <div class="comm-note" id="pairNote">填两个代码，比较当日涨跌幅</div>
+      <div class="comm-note" id="pairNote" role="status">填两个代码，比较当日涨跌幅</div>
       <div class="pair-box">
         <div class="pr-i"><span class="pn" id="pair-a-name">A</span>
           <input class="f prc" id="pair-a" type="text" placeholder="代码"></div>
-        <div class="pr-pct hint" id="pair-a-pct">填代码后自动取价</div>
+        <div class="pair-result"><small id="pair-a-time"></small><span class="pr-pct hint" id="pair-a-pct">填代码后自动取价</span></div>
         <div class="pr-i"><span class="pn" id="pair-b-name">B</span>
           <input class="f prc" id="pair-b" type="text" placeholder="代码"></div>
-        <div class="pr-pct hint" id="pair-b-pct">填代码后自动取价</div>
+        <div class="pair-result"><small id="pair-b-time"></small><span class="pr-pct hint" id="pair-b-pct">填代码后自动取价</span></div>
       </div>
       <div class="pr-diff" id="pairDiff"><span class="dl">A − B</span><span class="dv flat">—</span></div>
       <div class="comm-foot">涨跌差 = A 当日涨跌幅 − B 当日涨跌幅<br>正数= A 更强，负数= B 更强；仅供参考</div>
@@ -1375,7 +1414,6 @@
 <script>
 (function () {
   "use strict";
-
   var KEY = "stock-pl-calculator-v4";
   var KEY_OLD = ["stock-pl-calculator-v3", "stock-pl-calculator-v2"];
   var $ = function (s) { return document.querySelector(s); };
@@ -1484,7 +1522,7 @@
     if (!isFinite(n) || Math.abs(n) < 0.005) return "flat";
     return n > 0 ? "up" : "down";
   }
-  function r2(x) { return Math.round(x * 100) / 100; }
+  function r2(x) { return roundedProduct(x, 100) / 100; }
   function qtyEq(a, b) { return Math.abs(a - b) < EPS; }
   function todayStr() {
     var d = new Date(), p = function (x) { return (x < 10 ? "0" : "") + x; };
@@ -1818,12 +1856,10 @@
     return "该代码不支持历史K线";
   }
 
-  /* 看板里要显示的股票 = 持仓表 + 观察池（持仓的排前面）
-     观察池里带 closed 标记的，是「已平仓但想继续盯」的股票（存档时自动留下）。 */
   /* ================= 两股涨跌差（侧栏小看板） =================
      选两只股票，实时比较「当日涨跌幅」的差额（A − B）。
      代码复用 toQuoteCode，所以 A股/北交所/港股/美股/ETF 都能放。
-     只存代码，行情复用 quotes 缓存（与持仓共用同一次刷新）。 */
+     只存代码，涨跌差只使用同一次请求的结果。 */
   function normalizePair(o) {
     o = (o && typeof o === "object" && !Array.isArray(o)) ? o : {};
     return { a: String(o.a || "").trim().slice(0, 24), b: String(o.b || "").trim().slice(0, 24) };
@@ -1840,7 +1876,7 @@
   function pairPct(side) {
     var c = toQuoteCode(state.pair[side]);
     if (!c) return { code: "", name: "", pct: NaN };
-    var q = quotes[qKey(c)];
+    var q = pairBatch[qKey(c)];
     if (!q) return { code: c, name: "", pct: NaN };
     return { code: c, name: q.name || "", pct: isFinite(q.pct) ? q.pct : NaN };
   }
@@ -1849,7 +1885,7 @@
     var a = $("#pair-a"), b = $("#pair-b");
     if (a) a.value = state.pair.a || "";
     if (b) b.value = state.pair.b || "";
-    renderPair();
+    beginPair(false);
   }
   function renderPair() {
     var A = pairPct("a"), B = pairPct("b");
@@ -1859,6 +1895,8 @@
       var side = it[0], x = it[1];
       var nEl = $("#pair-" + side + "-name"), pEl = $("#pair-" + side + "-pct");
       if (!nEl || !pEl) return;
+      var time = $("#pair-" + side + "-time");
+      time.textContent = isFinite(x.pct) ? quoteTime(pairBatch[qKey(x.code)]) : "";
       if (!x.code) {
         nEl.textContent = side.toUpperCase();
         nEl.className = "pn";
@@ -1899,27 +1937,51 @@
       el2.title = "两只都取到当日涨跌幅后才计算差额";
     }
   }
-  /* 只取这两只（点面板上的 ⟳ 或用完输入框后自动触发） */
-  var pairRefreshing = false;
+
+  // 单独刷新和全局刷新共享序号。晚到的旧响应不能替换新一轮的结果。
+  var pairVersion = 0, pairBatch = {}, pairReceived = "";
+  function quoteTime(q) {
+    var t = String(q.time || "");
+    if (/^\d{14}$/.test(t)) return "行情 " + t.slice(4,6) + "-" + t.slice(6,8) + " " +
+      t.slice(8,10) + ":" + t.slice(10,12) + ":" + t.slice(12);
+    return "接收 " + pairReceived;
+  }
+  function beginPair(loading) {
+    pairBatch = {};
+    renderPair();
+    var note = $("#pairNote");
+    note.textContent = loading ? "刷新中…" : "填两个代码，比较当日涨跌幅";
+    note.className = "comm-note";
+    return ++pairVersion;
+  }
+  function finishPair(version, result) {
+    if (version !== pairVersion) return;
+    pairBatch = result || {};
+    pairReceived = nowTimeStr();
+    renderPair();
+    var note = $("#pairNote");
+    var missing = ["a", "b"].filter(function (side) {
+      return state.pair[side] && !isFinite(pairPct(side).pct);
+    });
+    note.textContent = !result ? "取价失败，请检查网络" :
+      missing.length ? missing.join("、").toUpperCase() + " 未取到行情，暂停比较" :
+      pairCodes().length ? "更新于 " + pairReceived : "填两个代码，比较当日涨跌幅";
+    note.className = "comm-note" + (missing.length ? " warnc" : "");
+  }
   function refreshPair() {
     var codes = pairCodes();
-    if (!codes.length || pairRefreshing) { renderPair(); return; }
-    pairRefreshing = true;
-    var note = $("#pairNote");
-    if (note) { note.textContent = "刷新中…"; note.className = "comm-note"; }
+    var version = beginPair(codes.length > 0);
+    if (!codes.length) {
+      if (state.pair.a || state.pair.b) finishPair(version, {});
+      return;
+    }
     fetchQuotes(codes).then(function (res) {
-      var hit = 0;
-      Object.keys(res).forEach(function (k) { quotes[k] = res[k]; hit++; });
-      renderPair();
-      if (note) {
-        note.textContent = hit ? ("更新于 " + nowTimeStr()) : "未取到行情（检查代码或网络）";
-        note.className = "comm-note" + (hit ? "" : " warnc");
-      }
-    }).catch(function () {
-      renderPair();
-      if (note) { note.textContent = "取价失败（检查网络 / 代理）"; note.className = "comm-note warnc"; }
-    }).then(function () { pairRefreshing = false; });
+      finishPair(version, res);
+    }, function () { finishPair(version, null); });
   }
+
+  /* 看板里要显示的股票 = 持仓表 + 观察池（持仓的排前面）
+     观察池里带 closed 标记的，是「已平仓但想继续盯」的股票（存档时自动留下）。 */
 
   function watchList() {
     var list = [], seen = {};
@@ -2301,6 +2363,7 @@
       return;
     }
 
+    var pairRequest = pairCodes().length ? beginPair(true) : null;
     refreshing = true;
     statusEl.textContent = "刷新中…";
     statusEl.className = "qstatus loading";
@@ -2319,16 +2382,18 @@
         hit++;
         /* 两股涨跌差的两只没有 groups（它们不是持仓/观察池），这里要容错 */
         (groups[code] || []).forEach(function (s) {
+          if (toQuoteCode(s.code) !== code) return;
           var v = priceStr(q.price);
           s.cur = v;
           if (!String(s.name || "").trim() && q.name) { s.name = q.name; namesFilled++; }
           setVisibleInput(s.id, "cur", v);
           setVisibleInput(s.id, "name", s.name || "");
-        });      });
+        });
+      });
       save();
       refreshAll();
       renderWatchPanel();          // 看板的「现价」列要用刚取到的实时价
-      renderPair();                // 两股涨跌差跟着同一次刷新更新
+      finishPair(pairRequest, res);
       statusEl.textContent = "更新于 " + nowTimeStr() + " · " + hit + " 只成功" +
         (miss.length ? " · 未取到 " + miss.join("、") : "") +
         (namesFilled ? " · 补全名称 " + namesFilled + " 个" : "") +
@@ -2338,6 +2403,7 @@
       checkAlerts();
       checkPlanAlerts();          // 止损 / 目标线用的是刚取到的价
     }).catch(function (e) {
+      finishPair(pairRequest, null);
       /* 两条取数通道都失败 —— 这时候基本可以断定是网络 / 代理 / 安全软件的问题，
          而不是页面环境限制（那种情况备用方式能救回来）。 */
       statusEl.textContent = "刷新失败：" + ((e && e.message) ? e.message : e) +
@@ -2362,20 +2428,36 @@
   }
 
   /* ================= 费用：每一「笔」成交单独计提（最低佣金逐笔生效） ================= */
-  function lotFee(amount, isBuy) {
-    var f = state.fees;
-    if (!isFinite(amount) || amount <= 0) return { comm: 0, stamp: 0, transfer: 0, total: 0 };
-    var rate = isBuy ? f.commBuy / 100 : f.commSell / 100;
-    var comm = amount * rate;
-    if (isFinite(f.minComm) && f.minComm > 0) comm = Math.max(comm, f.minComm);
-    comm = r2(comm);
-    var stamp = isBuy ? 0 : r2(amount * f.stamp / 100);
-    var transfer = r2(amount * f.transfer / 100);
-    return { comm: comm, stamp: stamp, transfer: transfer, total: r2(comm + stamp + transfer) };
+
+  // 十进制乘积只在最后舍入。费率单位为 %，金额 × 费率恰好是以分计的费用。
+  function roundedProduct(...values) {
+    let product = 1n, scale = 0;
+    for (const value of values) {
+      if (!Number.isFinite(value)) return NaN;
+      const [digits, exponent = 0] = String(value).split("e");
+      const [integer, fraction = ""] = digits.split(".");
+      product *= BigInt(integer + fraction);
+      scale += fraction.length - Number(exponent);
+    }
+    if (scale <= 0) return Number(product * 10n ** BigInt(-scale));
+    const unit = 10n ** BigInt(scale);
+    const magnitude = product < 0n ? -product : product;
+    return Number((magnitude + unit / 2n) / unit) * (product < 0n ? -1 : 1);
   }
-  function feeTip(amount, isBuy) {
-    var z = lotFee(amount, isBuy);
-    if (!(amount > 0)) return "金额为 0，不计费用";
+  function tradeAmount(price, qty) {
+    return roundedProduct(price, qty, 100) / 100;
+  }
+  function lotFee(price, isBuy, qty = 1) {
+    var f = state.fees;
+    if (!(price > 0 && qty > 0)) return { comm: 0, stamp: 0, transfer: 0, total: 0 };
+    var commission = roundedProduct(price, qty, isBuy ? f.commBuy : f.commSell);
+    var comm = Math.max(commission, roundedProduct(f.minComm, 100));
+    var stamp = isBuy ? 0 : roundedProduct(price, qty, f.stamp);
+    var transfer = roundedProduct(price, qty, f.transfer);
+    return { comm: comm / 100, stamp: stamp / 100, transfer: transfer / 100,
+             total: (comm + stamp + transfer) / 100 };
+  }
+  function feeTip(z, isBuy) {
     var f = state.fees;
     var lines = [];
     lines.push("佣金 " + yuan(z.comm) + "（" + (isBuy ? f.commBuy : f.commSell) + "%" +
@@ -2414,7 +2496,7 @@
         var at = tradeTime(l.at), order = l.order === undefined ? rows.length + 1 : num(l.order);
         if (!at) { missing++; if (l.at) error = "成交时间无效，请检查日期和时分秒。"; }
         if (!(order > 0 && Number.isInteger(order))) error = "同刻顺序必须是正整数。";
-        rows.push({ at: at, order: order, kind: kind, price: p, qty: q, amount: r2(p * q), fee: lotFee(p * q, kind === "buy").total });
+        rows.push({ at: at, order: order, kind: kind, price: p, qty: q, amount: tradeAmount(p, q), fee: lotFee(p, kind === "buy", q).total });
       });
     });
     var mode = error ? "error" : (!rows.length || missing === rows.length ? "legacy" : missing ? "partial" : "ordered");
@@ -2464,14 +2546,14 @@
     s.buys.forEach(function (l) {
       var p = num(l.price), q = num(l.qty);
       if (!(isFinite(p) && p > 0 && isFinite(q) && q > 0)) return;
-      var amt = timeline.mode === "ordered" ? r2(p * q) : p * q;
-      o.buyLots++; o.buyQty += q; o.buyAmount += amt; o.buyFee += lotFee(p * q, true).total;
+      var amt = timeline.mode === "ordered" ? tradeAmount(p, q) : p * q;
+      o.buyLots++; o.buyQty += q; o.buyAmount += amt; o.buyFee += lotFee(p, true, q).total;
     });
     s.sells.forEach(function (l) {
       var p = num(l.price), q = num(l.qty);
       if (!(isFinite(p) && p > 0 && isFinite(q) && q > 0)) return;
-      var amt = timeline.mode === "ordered" ? r2(p * q) : p * q;
-      o.sellLots++; o.sellQty += q; o.sellAmount += amt; o.sellFee += lotFee(p * q, false).total;
+      var amt = timeline.mode === "ordered" ? tradeAmount(p, q) : p * q;
+      o.sellLots++; o.sellQty += q; o.sellAmount += amt; o.sellFee += lotFee(p, false, q).total;
     });
 
     o.buyAmount = r2(o.buyAmount); o.buyFee = r2(o.buyFee);
@@ -2517,7 +2599,7 @@
     if (o.remainQty > EPS) {
       o.holdBase = isFinite(o.unitCost) ? r2(o.remainQty * o.unitCost) : NaN;
       if (o.hasCur) {
-        o.marketValue = r2(o.remainQty * cur);
+        o.marketValue = tradeAmount(cur, o.remainQty);
         if (sh) {
           // 空头平仓 = 买回 → 买入费用；当前价越低越赚
           o.estFee = lotFee(o.marketValue, true).total;
@@ -2543,6 +2625,69 @@
 
     o.canArchive = !timeline.error && o.buyLots > 0 && o.sellLots > 0 && o.openQty > 0 && qtyEq(o.openQty, o.closeQty);
     return o;
+  }
+
+  /* ================= 汇总 ================= */
+  function aggregate() {
+    var a = {
+      lQty: 0, lCost: 0, lCostExact: 0, lValue: 0, lFloat: 0, lHasFloat: false,
+      sOpenQty: 0, sOpenAmount: 0, sValue: 0, sRemain: 0, sFloat: 0, sHasFloat: false,
+      realized: 0, closeQty: 0, carried: 0, baseAmount: 0,
+      buyFee: 0, sellFee: 0, estFee: 0, total: 0, noCur: 0,
+      /* 已存档（已完成交易）部分 */
+      archNet: 0, archCost: 0, archFees: 0, archN: 0, forcedFees: 0, invalid: 0, pendingTime: 0
+    };
+    state.stocks.forEach(function (s) {
+      var c = calcStock(s);
+      if (c.over || c.timeline.error) a.invalid++;
+      if (c.timeline.rows.length && (c.timeline.mode === "legacy" || c.timeline.mode === "partial")) a.pendingTime++;
+      a.buyFee += c.buyFee; a.sellFee += c.sellFee; a.baseAmount += c.baseAmount;
+      if (isFinite(c.realized)) { a.realized += c.realized; a.closeQty += c.closeQty; a.carried += c.carriedCost; }
+      if (c.hasTotal) a.total += c.total;
+      /* 还有持仓但算不出浮动盈亏（没填当前价）→ 浮动盈亏是不完整的，
+         提醒弹窗里要如实说明，避免用户以为数字就是全部 */
+      if (c.remainQty > EPS && !c.hasCur) a.noCur++;
+
+      if (c.isShort) {
+        a.sOpenAmount += c.sellAmount;
+        a.sOpenQty += c.sellQty;
+        if (c.remainQty > EPS) {
+          a.sRemain += c.remainQty;
+          if (isFinite(c.marketValue)) { a.sValue += c.marketValue; a.estFee += c.estFee; }
+        }
+        if (isFinite(c.floatNet)) { a.sFloat += c.floatNet; a.sHasFloat = true; }
+      } else {
+        if (c.remainQty > EPS && c.holdBase > 0) {
+          a.lQty += c.remainQty; a.lCost += c.holdBase;
+          /* 用未四舍五入的持仓基准累加，避免卡片均价与本行显示的含费成本价产生 1 分位偏差 */
+          if (isFinite(c.unitCost)) a.lCostExact += c.remainQty * c.unitCost;
+          if (isFinite(c.marketValue)) { a.lValue += c.marketValue; a.estFee += c.estFee; }
+        }
+        if (isFinite(c.floatNet)) { a.lFloat += c.floatNet; a.lHasFloat = true; }
+      }
+    });
+
+    /* 已存档的交易必须并入总账，否则一笔交易存档之后，
+       它的已实现盈亏会从「总收益」里凭空消失（卡片上只剩浮动，看起来像"没算已实现"）。
+       已存档的记录已经从 state.stocks 移除，所以不会重复计算。 */
+    state.hist.forEach(function (h) {
+      var net = num(h.net), cost = num(h.cost), fee = num(h.fees);
+      if (isFinite(net)) { a.archNet += net; a.archN++; }
+      if (isFinite(cost)) a.archCost += cost;
+      if (isFinite(fee)) a.archFees += fee;
+      if (h.forced && isFinite(fee)) a.forcedFees += fee;
+    });
+
+    ["lCost", "lValue", "lFloat", "sOpenAmount", "sValue", "sFloat", "realized", "carried",
+     "buyFee", "sellFee", "estFee", "total", "baseAmount",
+     "archNet", "archCost", "archFees"].forEach(function (k) { a[k] = r2(a[k]); });
+
+    /* 全账户口径（持仓表 + 已存档）：顶部汇总卡用这三个 */
+    a.realAll = r2(a.realized + a.archNet);
+    a.feeAll = r2(a.buyFee + a.sellFee + a.archFees);
+    a.baseAll = r2(a.baseAmount + a.archCost);
+    a.totalAll = r2(a.total + a.archNet);
+    return a;
   }
 
   /* ================= 持仓表：渲染 ================= */
@@ -2936,12 +3081,12 @@
         var p = num(lot.price), q = num(lot.qty);
         var ok = isFinite(p) && p > 0 && isFinite(q) && q > 0;
         var a = ok ? p * q : NaN;
-        var f = ok ? lotFee(a, isBuy) : null;
+        var f = ok ? lotFee(p, isBuy, q) : null;
 
-        lr.querySelector(".lot-amt").textContent = isFinite(a) ? yuan(a) : "—";
+        lr.querySelector(".lot-amt").textContent = isFinite(a) ? yuan(tradeAmount(p, q)) : "—";
         var fEl = lr.querySelector(".lot-fee");
         fEl.textContent = f ? yuan(f.total) : "—";
-        fEl.title = isFinite(a) ? feeTip(a, isBuy) : "填入价格与股数后显示费用明细";
+        fEl.title = isFinite(a) ? feeTip(f, isBuy) : "填入价格与股数后显示费用明细";
 
         if (ok) { n++; qty += q; amt += a; fee += (f ? f.total : 0); }
       });
@@ -3015,69 +3160,6 @@
     Array.prototype.forEach.call(tbody.querySelectorAll("tr.stock-row"), paintStockRow);
     Array.prototype.forEach.call(tbody.querySelectorAll("tr.detail-row"), paintDetailRow);
     updateSummary();
-  }
-
-  /* ================= 汇总 ================= */
-  function aggregate() {
-    var a = {
-      lQty: 0, lCost: 0, lCostExact: 0, lValue: 0, lFloat: 0, lHasFloat: false,
-      sOpenQty: 0, sOpenAmount: 0, sValue: 0, sRemain: 0, sFloat: 0, sHasFloat: false,
-      realized: 0, closeQty: 0, carried: 0, baseAmount: 0,
-      buyFee: 0, sellFee: 0, estFee: 0, total: 0, noCur: 0,
-      /* 已存档（已完成交易）部分 */
-      archNet: 0, archCost: 0, archFees: 0, archN: 0, forcedFees: 0, invalid: 0, pendingTime: 0
-    };
-    state.stocks.forEach(function (s) {
-      var c = calcStock(s);
-      if (c.over || c.timeline.error) a.invalid++;
-      if (c.timeline.rows.length && (c.timeline.mode === "legacy" || c.timeline.mode === "partial")) a.pendingTime++;
-      a.buyFee += c.buyFee; a.sellFee += c.sellFee; a.baseAmount += c.baseAmount;
-      if (isFinite(c.realized)) { a.realized += c.realized; a.closeQty += c.closeQty; a.carried += c.carriedCost; }
-      if (c.hasTotal) a.total += c.total;
-      /* 还有持仓但算不出浮动盈亏（没填当前价）→ 浮动盈亏是不完整的，
-         提醒弹窗里要如实说明，避免用户以为数字就是全部 */
-      if (c.remainQty > EPS && !c.hasCur) a.noCur++;
-
-      if (c.isShort) {
-        a.sOpenAmount += c.sellAmount;
-        a.sOpenQty += c.sellQty;
-        if (c.remainQty > EPS) {
-          a.sRemain += c.remainQty;
-          if (isFinite(c.marketValue)) { a.sValue += c.marketValue; a.estFee += c.estFee; }
-        }
-        if (isFinite(c.floatNet)) { a.sFloat += c.floatNet; a.sHasFloat = true; }
-      } else {
-        if (c.remainQty > EPS && c.holdBase > 0) {
-          a.lQty += c.remainQty; a.lCost += c.holdBase;
-          /* 用未四舍五入的持仓基准累加，避免卡片均价与本行显示的含费成本价产生 1 分位偏差 */
-          if (isFinite(c.unitCost)) a.lCostExact += c.remainQty * c.unitCost;
-          if (isFinite(c.marketValue)) { a.lValue += c.marketValue; a.estFee += c.estFee; }
-        }
-        if (isFinite(c.floatNet)) { a.lFloat += c.floatNet; a.lHasFloat = true; }
-      }
-    });
-
-    /* 已存档的交易必须并入总账，否则一笔交易存档之后，
-       它的已实现盈亏会从「总收益」里凭空消失（卡片上只剩浮动，看起来像"没算已实现"）。
-       已存档的记录已经从 state.stocks 移除，所以不会重复计算。 */
-    state.hist.forEach(function (h) {
-      var net = num(h.net), cost = num(h.cost), fee = num(h.fees);
-      if (isFinite(net)) { a.archNet += net; a.archN++; }
-      if (isFinite(cost)) a.archCost += cost;
-      if (isFinite(fee)) a.archFees += fee;
-      if (h.forced && isFinite(fee)) a.forcedFees += fee;
-    });
-
-    ["lCost", "lValue", "lFloat", "sOpenAmount", "sValue", "sFloat", "realized", "carried",
-     "buyFee", "sellFee", "estFee", "total", "baseAmount",
-     "archNet", "archCost", "archFees"].forEach(function (k) { a[k] = r2(a[k]); });
-
-    /* 全账户口径（持仓表 + 已存档）：顶部汇总卡用这三个 */
-    a.realAll = r2(a.realized + a.archNet);
-    a.feeAll = r2(a.buyFee + a.sellFee + a.archFees);
-    a.baseAll = r2(a.baseAmount + a.archCost);
-    a.totalAll = r2(a.total + a.archNet);
-    return a;
   }
 
   function updateSummary() {
@@ -3956,7 +4038,7 @@
     var price = num($("#arcForcePrice").value);
     var qty = num($("#arcForceQty").value);
     var filled = price > 0 && qty > 0;
-    var gross = filled ? r2(price * qty) : 0;
+    var gross = filled ? tradeAmount(price, qty) : 0;
     /* 空头清盘 = 买回（按买入计费）；多头清盘 = 卖出（按卖出计费，含印花税） */
     var fee = filled ? lotFee(gross, sh).total : 0;
 
@@ -5200,7 +5282,6 @@
       el.addEventListener("change", function () {
         state.pair[p[0]] = String(el.value || "").trim();
         save();
-        renderPair();
         refreshPair();
       });
       el.addEventListener("keydown", function (e) {
@@ -5303,6 +5384,7 @@
       navigator.serviceWorker.register("sw.js").catch(function () {});
     });
   }
+
 })();
 </script>
 </body>

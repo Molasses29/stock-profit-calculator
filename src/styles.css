@@ -275,7 +275,7 @@
   .lot-table input.f{padding:4px 6px;font-size:12px;border-radius:6px;min-width:0;height:29px;}
   .lot-table .del-lot{width:22px;height:22px;font-size:13px;}
   .lot-table .lot-amt,.lot-table .lot-fee,.lot-table .lt-amt,.lot-table .lt-fee{font-size:11px;letter-spacing:-.2px;}
-  @media(max-width:760px){.lots{grid-template-columns:minmax(0,1fr);}.lot-scroll{max-height:360px;}}
+  @media(max-width:860px){.lots{grid-template-columns:minmax(0,1fr);}.lot-scroll{max-height:360px;}}
   .lot-empty{padding:16px 12px;text-align:center;color:#b3bcc9;font-size:12.5px;}
   .lot-note{
     margin-top:12px;padding:10px 12px;background:#fff;border:1px dashed var(--line-strong);
@@ -417,7 +417,7 @@
     body{padding:20px 12px 50px;}
     .feebar .tip{margin-left:0;}
     .hs{flex:1 1 45%;}
-    .lot-col{min-width:280px;}
+    .lot-col{min-width:0;}
   }
 
   /* ---------- 备份与恢复 ---------- */
@@ -701,9 +701,10 @@
   .ico.done{color:#0f6e56;}
   .ico.done:hover{background:#e7f6f1;}
 
-  /* ================= 手机（≤640px）：持仓表转卡片 ================= */
-  @media (max-width:640px){
-    .wrap{padding:10px 10px 26px;}
+  /* ================= 手机和平板（≤960px）：持仓表转卡片 ================= */
+  @media (max-width:960px){
+    body{padding:0;}
+    .wrap{padding:10px 8px 26px;}
     h1{font-size:19px;margin-bottom:4px;}
     .sub{font-size:12px;line-height:1.6;}
     .head{margin-bottom:12px;}
@@ -730,7 +731,7 @@
     #stockTable > tbody > tr.stock-row > td{display:block;padding:0;border:0;white-space:normal;}
     /* 第一行：方向 + 代码 + 名称，通栏 */
     #stockTable > tbody > tr.stock-row > td.nametd{
-      grid-column:1/-1;flex-wrap:wrap;gap:6px;padding-bottom:8px;border-bottom:1px dashed var(--line);
+      display:flex;grid-column:1/-1;flex-wrap:wrap;gap:6px;padding-bottom:8px;border-bottom:1px dashed var(--line);
     }
     #stockTable > tbody > tr.stock-row > td.nametd .name{flex:1 1 90px;min-width:0;}
     /* 操作按钮通栏靠右 */
@@ -756,7 +757,9 @@
     #stockTable .planline{font-size:10.5px;}
 
     /* 展开区：紧贴卡片、同样圆角 */
+    #stockTable > tbody > tr.detail-row{display:block;}
     #stockTable > tbody > tr.detail-row > td{
+      white-space:normal;
       display:block;padding:0;background:#f9fbfe;
       border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;margin:0 0 10px;
     }
@@ -794,8 +797,8 @@
     .btn.sm{min-height:34px;padding:6px 10px;}
     .ico{width:34px;height:34px;font-size:13px;}
 
-    /* 输入框放大到 15px，避免手机输入时页面被放大 */
-    input.f,select,.knum{padding:8px 9px;font-size:15px;}
+    /* 手机输入框 */
+    input.f,select,.knum{padding:8px 9px;font-size:16px;}
     .code{width:88px;min-width:88px;font-size:14px;}
     .name{min-width:96px;}
     input.f.cur{min-width:96px;}
@@ -814,4 +817,40 @@
     /* 看板表格允许横向滑动，但给个提示性的渐隐边界 */
     .wtable{min-width:820px;}
     .hist-table{min-width:0;}
+  }
+
+  .pair-result{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;}
+  .pair-result small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;}
+  @media (max-width:640px){
+    #stockTable > tbody > tr.stock-row,#stockTable > tfoot tr,.planbox .prow{
+      grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere;
+    }
+    #stockTable .detail{padding:8px;}
+    #stockTable input.f,.pair input.f.prc,.planbox input.pin{font-size:16px;min-width:0;}
+    #stockTable input.code{width:84px;}
+    #stockTable input.cur{max-width:100%;}
+    .planbox .prow{display:grid;}
+    .planbox .prow label:nth-child(-n+2){grid-column:1/-1;}
+    .planbox .prow label input.pin,.planbox .prow label.pwhy input.pin{width:100%;}
+    .lot-head{flex-wrap:wrap;gap:4px;}
+    .lot-head .lt em{font-size:11px;}
+    .lot-scroll{max-height:min(340px,48vh);}
+    .lot-table,.lot-table thead,.lot-table tbody,.lot-table tfoot{display:block;}
+    .lot-table tr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 60px 36px;
+      align-items:center;gap:2px 5px;padding:5px 7px;}
+    .lot-table thead,.lot-table tfoot{position:sticky;background:#f8fafd;z-index:2;}
+    .lot-table thead{top:0;}
+    .lot-table tfoot{bottom:0;}
+    .lot-table tr>th,.lot-table tr>td{position:static;padding:0;white-space:normal;overflow-wrap:anywhere;border:0;}
+    .lot-table tr>th{width:auto!important;text-align:center;}
+    .lot-table thead th:nth-child(3),.lot-table thead th:nth-child(4),.lot-table tfoot td:empty{display:none;}
+    .lot-table tr>td:nth-child(3),.lot-table tr>td:nth-child(4){grid-row:2;grid-column:span 2;text-align:left;font-size:12px;}
+    .lot-table tr>td:nth-child(3)::before{content:"金额 ";}
+    .lot-table tr>td:nth-child(4)::before{content:"费用 ";}
+    .lot-table tfoot td:nth-child(2){grid-column:span 3;text-align:left;}
+    .lot-table .lot-none td{grid-column:1/-1;}
+    .lot-table input.f.lot{width:100%;height:36px;padding:5px;}
+    .lot-table .del-lot,.edit-lot-time{min-width:36px;height:36px;}
+    .edit-lot-time{font-size:12px;width:100%;background:#f2f6fb;}
+    .lot-stub{flex-wrap:wrap;}
   }

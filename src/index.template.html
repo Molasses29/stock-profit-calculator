@@ -538,14 +538,14 @@
         <div class="ct">两股涨跌差</div>
         <button class="ico" id="pairRefresh" title="只刷新这两只（上方「刷新现价」也会一起刷）">⟳</button>
       </div>
-      <div class="comm-note" id="pairNote">填两个代码，比较当日涨跌幅</div>
+      <div class="comm-note" id="pairNote" role="status">填两个代码，比较当日涨跌幅</div>
       <div class="pair-box">
         <div class="pr-i"><span class="pn" id="pair-a-name">A</span>
           <input class="f prc" id="pair-a" type="text" placeholder="代码"></div>
-        <div class="pr-pct hint" id="pair-a-pct">填代码后自动取价</div>
+        <div class="pair-result"><small id="pair-a-time"></small><span class="pr-pct hint" id="pair-a-pct">填代码后自动取价</span></div>
         <div class="pr-i"><span class="pn" id="pair-b-name">B</span>
           <input class="f prc" id="pair-b" type="text" placeholder="代码"></div>
-        <div class="pr-pct hint" id="pair-b-pct">填代码后自动取价</div>
+        <div class="pair-result"><small id="pair-b-time"></small><span class="pr-pct hint" id="pair-b-pct">填代码后自动取价</span></div>
       </div>
       <div class="pr-diff" id="pairDiff"><span class="dl">A − B</span><span class="dv flat">—</span></div>
       <div class="comm-foot">涨跌差 = A 当日涨跌幅 − B 当日涨跌幅<br>正数= A 更强，负数= B 更强；仅供参考</div>

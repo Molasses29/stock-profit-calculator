@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
-    "test": "node test/app.test.mjs",
+    "test": "node test/sw.test.mjs && node test/app.test.mjs",
     "verify": "npm run check && npm test"
   },
   "keywords": [

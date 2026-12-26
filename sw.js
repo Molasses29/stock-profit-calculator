@@ -1,69 +1,49 @@
-/*
- * Service Worker：让这个网页可以「添加到主屏幕」并离线打开。
- *
- * 策略：
- *   · 页面导航（打开应用）→ 先走网络，失败再回缓存（这样推了新代码下次打开就是新版）
- *   · 同源静态资源     → 先用缓存，同时后台悄悄更新
- *   · 跨域请求（行情） → 完全放行，不缓存，避免看到过期价格
- *
- * 改动发布后如果想让旧缓存立刻失效，把 CACHE 的版本号 +1 即可。
- */
-const CACHE = 'stock-pl-shell-1';
-const SHELL = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png'
-];
+// 只管理本应用的离线资源。首页和 index.html 共用一个缓存入口。
+const PREFIX = 'stock-pl-shell-';
+const CACHE = PREFIX + '2';
+const HOME = './index.html';
+const ASSETS = ['./manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
-  );
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll([HOME, ...ASSETS])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
+
+async function load(req, key) {
+  let response;
+  try {
+    response = await fetch(req);
+  } catch (err) {
+    const saved = await caches.match(key, { cacheName: CACHE });
+    if (saved) return saved;
+    throw err;
+  }
+  if (response.status === 200 && !response.redirected) {
+    try {
+      const cache = await caches.open(CACHE);
+      await cache.put(key, response.clone());
+    } catch { /* 缓存空间不足时仍返回网络内容 */ }
+  } else if (response.status >= 500) {
+    return (await caches.match(key, { cacheName: CACHE })) || response;
+  }
+  return response;
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  /* 行情接口（腾讯 / 新浪）一律走网络，不进缓存 */
-  if (url.origin !== self.location.origin) return;
-
-  /* 导航请求：网络优先，断网时用缓存顶上 */
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
-    );
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  const path = new URL(url.pathname, url.origin).href;
+  const matches = key => new URL(key, self.registration.scope).href === path;
+  if (req.mode === 'navigate' && (matches('./') || matches(HOME))) {
+    e.respondWith(load(req, HOME));
     return;
   }
-
-  /* 静态资源：缓存优先 + 后台更新 */
-  e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req).then((res) => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    })
-  );
+  const asset = ASSETS.find(matches);
+  if (asset) e.respondWith(load(req, asset));
 });

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /*
- * 构建脚本：把 src/ 下的三份源码内联成一个自包含的 index.html。
+ * 构建脚本：把 src/ 下的源码内联成一个自包含的 index.html。
  *
  * 设计要点（改动前请先读）：
  * 1. 不做任何压缩/转译/打包，只做字符串替换 —— 产物必须能双击用 file:// 打开，
  *    且不依赖任何网络请求，这是这个工具的核心价值。
  * 2. 替换一律用 **函数形式** 的 replace(str, () => content)。
- *    用字符串形式会被 $&、$1、$` 这类替换模式破坏 —— 本项目 app.js 里就有
+ *    用字符串形式会被 $&、$1、$` 这类替换模式破坏 —— 本项目源码 里就有
  *    `"...".replace(/(\d\d)(\d\d)/, "$1:$2")`，用字符串形式会把 "$1:$2" 吃掉。
  * 3. 构建后逐字节校验：产物里必须能找到完整的 css / js 原文（见 verifyInlined）。
  *    这条断言能一次性抓住上面第 2 点以及占位符残留、编码损坏等问题。
@@ -34,7 +34,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = {
   template: path.join(ROOT, 'src/index.template.html'),
   styles: path.join(ROOT, 'src/styles.css'),
-  app: path.join(ROOT, 'src/app.js'),
+  scripts: ["core","quotes","pair","watch","refresh","accounting","views","alerts","positions","archive","history","storage","backup","app"].map(name => path.join(ROOT, 'src', name + '.js')),
   out: path.join(ROOT, 'index.html')
 };
 const STYLES_TOKEN = '{{STYLES}}';
@@ -144,7 +144,12 @@ function makeBeta(template, css, js) {
 function build() {
   const templateRaw = read(P.template, '模板 src/index.template.html');
   const cssRaw = read(P.styles, '样式 src/styles.css');
-  const jsRaw = read(P.app, '脚本 src/app.js');
+  // 源文件按初始化顺序拼入私有作用域，保留 file:// 单文件运行能力。
+  const jsRaw = ['(function () {', '  "use strict";', ...P.scripts.map(file => {
+    const content = read(file, '脚本');
+    assertSafeInline(content, 'js', file);
+    return content;
+  }), '})();', ''].join('\n');
 
   /* —— 前置校验（始终打在原始源码上） —— */
   [APP_TOKEN, STYLES_TOKEN].forEach((t) => {
@@ -154,13 +159,13 @@ function build() {
   if (cssRaw.includes(STYLES_TOKEN) || jsRaw.includes(STYLES_TOKEN) || jsRaw.includes(APP_TOKEN)) {
     fail('源码里出现了占位符字面量，会破坏替换。');
   }
-  assertSafeInline(jsRaw, 'js', 'src/app.js');
+  assertSafeInline(jsRaw, 'js', '合并脚本');
   assertSafeInline(cssRaw, 'css', 'src/styles.css');
   // 顺手做一次语法检查：坏掉的 JS 不该被构建进产物
   try {
     new vm.Script(jsRaw);
   } catch (e) {
-    fail('src/app.js 语法有误：' + e.message);
+    fail('合并脚本语法有误：' + e.message);
   }
   if (!templateRaw.includes('{{BUILD_STAMP}}')) fail('模板缺少 {{BUILD_STAMP}} 占位符。');
 
@@ -178,7 +183,7 @@ function build() {
 
   /* —— 后置校验：产物里必须能找到两份原文 —— */
   if (out.indexOf(css) < 0) fail('产物里找不到完整的 styles.css 原文（替换被破坏？）');
-  if (out.indexOf(js) < 0) fail('产物里找不到完整的 app.js 原文（替换被破坏？）');
+  if (out.indexOf(js) < 0) fail('产物里找不到完整的合并脚本 原文（替换被破坏？）');
   ['{{STYLES}}', '{{APP_JS}}', '{{BUILD_STAMP}}'].forEach((t) => {
     if (out.includes(t)) fail('产物里残留占位符 ' + t);
   });
@@ -205,7 +210,7 @@ if (checkOnly) {
   process.exit(1);
 }
 
-const { out, stamp } = build();
+const { out, stamp, js } = build();
 const betaOut = path.join(ROOT, '..', '股票收益计算器-测试版.html');
 const target = beta ? betaOut : P.out;
 fs.writeFileSync(target, out, 'utf8');
@@ -213,8 +218,7 @@ console.log(beta ? '✓ 已生成 ' + BETA_OUT_NAME + '（测试版）' : '✓ �
 console.log('  构建戳   ' + stamp);
 console.log('  存储键   ' + (beta ? BETA_KEY + '（与正式版隔离）' : 'stock-pl-calculator-v4'));
 console.log('  体积     ' + out.length + ' 字符 / ' + Buffer.byteLength(out, 'utf8') + ' 字节');
-console.log('  来源     styles.css ' + (read(P.styles, '').length) + ' 字符，app.js ' +
-  (read(P.app, '').length) + ' 字符');
+console.log('  来源     styles.css ' + (read(P.styles, '').length) + ' 字符，合并脚本 ' + js.length + ' 字符');
 if (beta) {
   console.log('  提示     正式版 index.html 未被改动，依旧是可正常使用的稳定版本。');
   console.log('           试用期结束后，照常执行 node scripts/build.mjs 让它成为正式版。');
